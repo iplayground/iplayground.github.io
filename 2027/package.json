@@ -1,0 +1,11 @@
+{
+  "name": "iplayground-2027",
+  "private": true,
+  "packageManager": "yarn@4.4.1",
+  "scripts": {
+    "dev": "vite --host localhost --port 5173 --strictPort"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}
