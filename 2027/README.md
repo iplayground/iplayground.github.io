@@ -1,6 +1,6 @@
 # iPlayground Website
 
-🍏 The official website of iPlayground.
+🍎 The official website of iPlayground.
 
 ## Quick start
 

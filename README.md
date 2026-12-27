@@ -1,17 +1,20 @@
 # iPlayground Website
 
-🍏 The official website of iPlayground.
+🍎 The official website of iPlayground.
 
 ## Quick start
 
-For the 2026 website:
+For the 2027 website (requires Node.js and Corepack):
 
 ```bash
-git clone https://github.com/iplayground/iplayground.github.io.git
-cd iplayground.github.io/2026
-npm install
-npm run dev
+git clone -b feature/2027 https://github.com/iplayground/iplayground.github.io.git
+cd iplayground.github.io/2027
+yarn install --immutable
+yarn dev
 ```
+
+Then open `http://localhost:5173/`. If the `yarn` shim is unavailable, use
+`corepack yarn` instead.
 
 For legacy year websites that have a `dev` folder:
 
@@ -24,20 +27,21 @@ yarn start
 
 ## Build and deploy
 
-The 2026 website has no build step. It is deployed directly from `2026/` as raw
-HTML/CSS/JS via GitHub Pages. To check it locally before deploy:
+The 2027 website has no frontend build step. Pushing to `feature/2027` deploys
+`2027/` to the Cloud Run preview via GitHub Actions. To check it locally before
+deploy:
 
 ```bash
-cd iplayground.github.io/2026
-npm run dev
+cd iplayground.github.io/2027
+yarn dev
 ```
 
 Then commit and push from the repository root:
 
 ```bash
 cd ..
-git add 2026
-git commit -m "Update 2026 website"
+git add 2027
+git commit -m "feat: update 2027 website"
 git push
 ```
 
