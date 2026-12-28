@@ -1,0 +1,411 @@
+@font-face {
+  font-family: "Archivo";
+  src: url("../fonts/archivo-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  --white: #ffffff;
+  --sky: #d6e1eb;
+  --floor: #ccdae3;
+  --ink: #15191c;
+  --gutter: clamp(20px, 4vw, 64px);
+  --bar: 72px;
+  --font: "Archivo", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", system-ui, sans-serif;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--white);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 400 17px/1.7 var(--font);
+  line-break: strict;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+main:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px var(--white);
+}
+
+.skip {
+  position: fixed;
+  z-index: 20;
+  top: 12px;
+  left: 12px;
+  padding: 10px 18px;
+  background: var(--ink);
+  color: var(--white);
+  transform: translateY(-300%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* Header */
+
+.bar {
+  position: absolute;
+  z-index: 10;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: var(--bar);
+  padding-inline: var(--gutter);
+  pointer-events: none;
+}
+
+.bar .logo {
+  margin-right: auto;
+}
+
+.bar > * {
+  pointer-events: auto;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.logo img {
+  width: 124px;
+  height: auto;
+}
+
+.lang {
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: -10px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 450 16px/1 var(--font);
+  cursor: pointer;
+}
+
+.pause {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pause path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.pause[aria-pressed="true"] .bars,
+.pause[aria-pressed="false"] .play {
+  display: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Hero: the studio fills one screen, with the text on its near floor. */
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  overflow: clip;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: var(--bar) var(--gutter) clamp(24px, 5svh, 48px);
+  background: linear-gradient(var(--sky), #e0ebf2 45%, var(--floor));
+}
+
+.still img,
+.space {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.still img {
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+
+/* While the studio is on its way the haze is enough; the still steps in if it is late. */
+.studio .still {
+  opacity: 0;
+}
+
+.studio.late .still {
+  opacity: 1;
+  transition: opacity 0.8s;
+}
+
+.space {
+  visibility: hidden;
+  opacity: 0;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.live .space {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.9s;
+}
+
+.intro {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "title details" "title actions";
+  column-gap: 40px;
+  align-items: end;
+  /* The objects behind it stay within reach. */
+  pointer-events: none;
+}
+
+.intro a {
+  pointer-events: auto;
+}
+
+h1 {
+  grid-area: title;
+  margin-left: -0.05em;
+  /* The line is 9.3em long at this width and weight. */
+  font-size: min((100vw - 2 * var(--gutter)) * 0.0685, 17svh);
+  font-stretch: 125%;
+  font-weight: 200;
+  letter-spacing: -0.02em;
+  line-height: 0.8;
+  white-space: nowrap;
+}
+
+.details {
+  grid-area: details;
+}
+
+.details p {
+  font-size: clamp(16px, 1.25vw, 20px);
+  line-height: 1.55;
+}
+
+.actions {
+  grid-area: actions;
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 24px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--white);
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.button.plain {
+  background: var(--white);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background: var(--white);
+    color: var(--ink);
+  }
+
+  .button.plain:hover {
+    background: var(--ink);
+    color: var(--white);
+  }
+}
+
+/* Objects */
+
+.things {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.thing {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 450 16px/1.4 var(--font);
+}
+
+.thing span {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 5px 12px;
+  background: var(--ink);
+  color: var(--white);
+  opacity: 0;
+  white-space: nowrap;
+}
+
+.thing:focus-visible {
+  outline-offset: 0;
+}
+
+.thing:focus-visible span {
+  opacity: 1;
+}
+
+.reset {
+  position: absolute;
+  min-height: 44px;
+  padding: 0 18px;
+  transform: translate(-50%, 0);
+  border: 1px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
+  font: 450 15px/1 var(--font);
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* The floor runs out into white. */
+
+.foot {
+  padding: 34vh var(--gutter) 40px;
+  background: linear-gradient(var(--floor), var(--white) 30vh);
+  font-size: 15px;
+}
+
+/* Tall screens: the objects above, all the text below them. */
+@media (max-aspect-ratio: 1/1) {
+  .intro {
+    display: block;
+  }
+
+  h1 {
+    margin-left: -0.04em;
+    font-size: min((100vw - 2 * var(--gutter)) / 5.98, 9svh);
+    line-height: 1;
+  }
+
+  h1 span {
+    display: block;
+  }
+
+  h1 span + span {
+    margin-left: -0.025em;
+    font-size: 2.27em;
+    letter-spacing: -0.03em;
+    line-height: 0.86;
+  }
+
+  .details {
+    margin-top: 14px;
+  }
+}
+
+/* Small landscape screens: leave room for the text beside the title. */
+@media (min-aspect-ratio: 1/1) and (max-width: 1100px) {
+  .intro {
+    column-gap: 24px;
+  }
+
+  h1 {
+    font-size: 5.4vw;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --bar: 64px;
+  }
+
+  body {
+    font-size: 16px;
+  }
+
+  .logo img {
+    width: 108px;
+  }
+
+  .button {
+    flex: 1;
+    padding-inline: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The title opens out as the lamps come on. */
+  .studio h1 {
+    font-stretch: 62%;
+    font-weight: 160;
+  }
+
+  .studio.live h1,
+  .studio.late h1 {
+    font-stretch: 125%;
+    font-weight: 200;
+    transition: font-stretch 1.7s cubic-bezier(0.2, 0.7, 0.1, 1) 0.4s, font-weight 1.7s cubic-bezier(0.2, 0.7, 0.1, 1) 0.4s;
+  }
+}
