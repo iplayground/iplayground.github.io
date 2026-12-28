@@ -4,17 +4,14 @@
 
 ## Quick start
 
-For the 2027 website (requires Node.js and Corepack):
+For the 2027 website:
 
 ```bash
 git clone -b feature/2027 https://github.com/iplayground/iplayground.github.io.git
 cd iplayground.github.io/2027
-yarn install --immutable
+yarn install
 yarn dev
 ```
-
-Then open `http://localhost:5173/`. If the `yarn` shim is unavailable, use
-`corepack yarn` instead.
 
 For legacy year websites that have a `dev` folder:
 
