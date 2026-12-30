@@ -36,15 +36,19 @@ yarn start
 
 ## Build and deploy
 
-Pushes to `feature/2027` update the [2027 preview](https://icy-ocean-0915dac00.4.azurestaticapps.net/)
+Pushes to `feature/2027` update the [2027 preview](https://preview.iplayground.io/)
 on Azure Static Web Apps (`stapp-website-preview` in `rg-website`). The
 [workflow](../.github/workflows/azure-static-web-apps-icy-ocean-0915dac00.yml)
 copies only `2027/index.html` and the optional `2027/assets/` directory into
 `_site/`. Put public CSS, scripts, images and fonts in `2027/assets/`.
 The GitHub Pages redirect in the repository root is independent of this preview.
 
-GitHub Actions verifies the deployed homepage against the checked-out file
-before sending a push notification via `DISCORD_WEBHOOK_URL`, if configured.
+For branch deployments, GitHub Actions uses OIDC with `id-website-preview`
+and the repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
+`AZURE_SUBSCRIPTION_ID`. The identity needs Reader access on the static web app.
+The workflow selects the first ready custom domain or the Azure deployment URL
+if none is ready. It verifies the homepage and uses the verified URL for the
+workflow summary and push notifications via `DISCORD_WEBHOOK_URL`, if configured.
 Same-repository pull requests targeting `feature/2027` get a separate preview.
 Find its URL in the workflow summary. Closing the PR removes the preview.
 Forks cannot access the Azure deployment secret and skip deployment.
