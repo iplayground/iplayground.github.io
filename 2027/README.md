@@ -14,7 +14,7 @@ yarn dev
 
 Open `http://localhost:5173/` in a browser. If the `yarn` shim is unavailable,
 run `corepack yarn install --immutable` and `corepack yarn dev`.
-Vite serves the site locally. Cloud Run serves the static HTML without a frontend build.
+Vite serves the site locally. Azure Static Web Apps serves the preview without a frontend build.
 
 For the 2026 website:
 
@@ -36,11 +36,18 @@ yarn start
 
 ## Build and deploy
 
-The Cloud Run preview workflow deploys `2027/` on pushes to `feature/2027`.
-It reuses the existing Cloud Run service selected by `CLOUD_RUN_SERVICE`
-(default `iplayground-2026`). The workflow retains its existing filename so it
-can still be selected for manual runs against `feature/2027`. The GitHub Pages
-root redirect is managed separately in `index.html`.
+Pushes to `feature/2027` update the [2027 preview](https://icy-ocean-0915dac00.4.azurestaticapps.net/)
+on Azure Static Web Apps (`stapp-website-preview` in `rg-website`). The
+[workflow](../.github/workflows/azure-static-web-apps-icy-ocean-0915dac00.yml)
+copies only `2027/index.html` and the optional `2027/assets/` directory into
+`_site/`. Put public CSS, scripts, images and fonts in `2027/assets/`.
+The GitHub Pages redirect in the repository root is independent of this preview.
+
+GitHub Actions verifies the deployed homepage against the checked-out file
+before sending a push notification via `DISCORD_WEBHOOK_URL`, if configured.
+Same-repository pull requests targeting `feature/2027` get a separate preview.
+Find its URL in the workflow summary. Closing the PR removes the preview.
+Forks cannot access the Azure deployment secret and skip deployment.
 
 The 2026 website has no build step. It is deployed directly from `2026/` as raw
 HTML/CSS/JS via GitHub Pages. To check it locally before deploy:

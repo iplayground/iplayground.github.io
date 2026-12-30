@@ -24,9 +24,11 @@ yarn start
 
 ## Build and deploy
 
-The 2027 website has no frontend build step. Pushing to `feature/2027` deploys
-`2027/` to the Cloud Run preview via GitHub Actions. To check it locally before
-deploy:
+Pushing to `feature/2027` deploys the [2027 preview](https://icy-ocean-0915dac00.4.azurestaticapps.net/)
+to Azure Static Web Apps via GitHub Actions. The workflow publishes
+`2027/index.html` and `2027/assets/` directly, with no frontend build.
+See the [deployment notes](2027/README.md#build-and-deploy) for details.
+To check the site locally:
 
 ```bash
 cd iplayground.github.io/2027

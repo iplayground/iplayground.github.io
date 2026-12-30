@@ -1,0 +1,147 @@
+name: Deploy 2027 to Azure Static Web Apps
+
+on:
+  push:
+    branches: [feature/2027]
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches: [feature/2027]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-2027-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy and verify 2027 preview
+    if: >-
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/feature/2027') ||
+      (github.event_name == 'pull_request' && github.event.action != 'closed' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Prepare public files
+        run: |
+          set -euo pipefail
+          grep -Fq '<title>iPlayground 2027</title>' 2027/index.html
+          mkdir _site
+          cp 2027/index.html _site/
+          if [ -d 2027/assets ]; then
+            cp -R 2027/assets _site/
+          fi
+
+      - name: Deploy static files
+        id: deploy
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ICY_OCEAN_0915DAC00 }}
+          action: upload
+          app_location: _site
+          skip_app_build: true
+
+      - name: Verify deployed homepage
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.static_web_app_url }}
+        run: |
+          set -euo pipefail
+          : "${PREVIEW_URL:?Azure did not return a preview URL}"
+          echo "Preview: ${PREVIEW_URL%/}/" >> "$GITHUB_STEP_SUMMARY"
+          for attempt in {1..6}; do
+            if curl -fsS --max-time 15 "${PREVIEW_URL%/}/?v=${GITHUB_SHA}" -o preview.html &&
+               cmp -s _site/index.html preview.html; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 6 ]; then sleep 5; fi
+          done
+          echo "::error::Deployed homepage does not match 2027/index.html"
+          exit 1
+
+      - name: Notify Discord
+        if: github.event_name == 'push'
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          BRANCH_NAME: ${{ github.ref_name }}
+          PREVIEW_URL: ${{ steps.deploy.outputs.static_web_app_url }}
+          ACTION_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DISCORD_WEBHOOK_URL:-}" ]; then
+            echo "::warning::Missing DISCORD_WEBHOOK_URL; skipping Discord notification."
+            exit 0
+          fi
+
+          COMMIT_MESSAGE="$(git log -1 --pretty=%s)"
+          SHORT_SHA="$(git rev-parse --short HEAD)"
+          PREVIEW_URL="${PREVIEW_URL%/}/"
+          export ACTION_URL BRANCH_NAME COMMIT_MESSAGE PREVIEW_URL SHORT_SHA
+
+          payload="$(python3 - <<'PY'
+          import json
+          import os
+
+          print(json.dumps({
+              "allowed_mentions": {"parse": []},
+              "content": f"**{os.environ['BRANCH_NAME']} 有新版本更新**",
+              "embeds": [
+                  {
+                      "title": "iPlayground 2027 預覽已部署",
+                      "url": os.environ["PREVIEW_URL"],
+                      "description": "網站預覽已更新到最新版本。",
+                      "color": 13827840,
+                      "fields": [
+                          {
+                              "name": "Branch",
+                              "value": f"`{os.environ['BRANCH_NAME']}`",
+                              "inline": True,
+                          },
+                          {
+                              "name": "Commit",
+                              "value": f"`{os.environ['SHORT_SHA']}` {os.environ['COMMIT_MESSAGE']}",
+                              "inline": False,
+                          },
+                          {
+                              "name": "Preview URL",
+                              "value": f"[Open preview]({os.environ['PREVIEW_URL']})",
+                              "inline": False,
+                          },
+                          {
+                              "name": "Workflow",
+                              "value": f"[View run]({os.environ['ACTION_URL']})",
+                              "inline": False,
+                          },
+                      ],
+                      "footer": {
+                          "text": "GitHub Actions deploy"
+                      },
+                  }
+              ],
+          }, ensure_ascii=False))
+          PY
+          )"
+
+          curl -fsS \
+            -H "Content-Type: application/json" \
+            -H "User-Agent: GitHubActions-iPlayground/1.0" \
+            -d "${payload}" \
+            "${DISCORD_WEBHOOK_URL}"
+
+  close_preview:
+    name: Close PR preview
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ICY_OCEAN_0915DAC00 }}
+          action: close
