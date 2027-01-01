@@ -123,7 +123,9 @@ function follow(now = false) {
   // Text gives way while the camera is on the move, and before it runs up over the objects.
   parts.forEach((part, i) => {
     const gone = i < parts.length - 1 ? 1 - part.getBoundingClientRect().bottom / window.innerHeight : 0;
-    const here = 1 - Math.max(clamp((Math.abs(place - i) - 0.1) / 0.25), clamp((gone - 0.08) / 0.2));
+    // The mirror's hint is there from where the sky begins, like the mirror itself.
+    const away = i === MIRROR && place < i ? clamp((i - 0.45 - place) / 0.05) : clamp((Math.abs(place - i) - 0.1) / 0.25);
+    const here = 1 - Math.max(away, clamp((gone - 0.08) / 0.2));
     part.style.setProperty('--here', here.toFixed(3));
   });
   const line = window.innerHeight * 0.78;

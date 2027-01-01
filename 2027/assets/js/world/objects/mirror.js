@@ -9,6 +9,7 @@ const LIFE = 4.5; // seconds until the rings have died away
 const OPENING = [0.95, 2.6]; // seconds after the touch
 const WAIT = 3; // seconds under the sky before it appears
 const RISE = 2; // seconds
+const DOOR = -1.8; // where the pod's door begins to show the sky, counted as in `approach`
 
 const outline = (a) => {
   const y = -Math.cos(a);
@@ -29,6 +30,7 @@ export function createMirror({ materials, shared, add, proxy, onChange }) {
   const shape = new THREE.Shape(Array.from({ length: steps }, (_, i) => outline((i / steps) * Math.PI * 2)));
   const glass = new THREE.ShapeGeometry(shape);
   const shown = { value: 0 };
+  const ajar = { value: 0 }; // on the way back to the pod the studio behind it fades before the door takes over
   const silver = materials.make(`
     vec2 q = vLocal.xy;
     vec2 unit = vec2(q.x / (${HALF.x.toFixed(3)} * (1.0 + ${EGG.toFixed(3)} * q.y / ${HALF.y.toFixed(3)})), q.y / ${HALF.y.toFixed(3)});
@@ -65,7 +67,7 @@ export function createMirror({ materials, shared, add, proxy, onChange }) {
     float front = 0.16;
     float a = touched.z * 3.1 - length(q - touched.xy);
     float b = passing.x * 1.95 - length(q);
-    float through = max(smoothstep(0.0, front, a) * step(0.001, touched.z), smoothstep(0.0, front, b) * step(0.001, passing.x));
+    float through = max(smoothstep(0.0, front, a) * step(0.001, touched.z), smoothstep(0.0, front, b) * step(0.001, passing.x)) * ajar;
     vec4 image = seen(c, vWorld, eye);
     if (through > 0.0) {
       vec2 at = vSeen.xy / vSeen.w * 0.5 + 0.5;
@@ -77,8 +79,8 @@ export function createMirror({ materials, shared, add, proxy, onChange }) {
     gl_FragColor = vec4(image.rgb * cover, cover);`,
   {
     ...materials.clear,
-    declare: 'uniform sampler2D beyond; uniform vec4 ring; uniform vec3 touched; uniform vec2 passing; uniform float shown;',
-    uniforms: { beyond: shared.beyond, ring, touched, passing, shown },
+    declare: 'uniform sampler2D beyond; uniform vec4 ring; uniform vec3 touched; uniform vec2 passing; uniform float shown; uniform float ajar;',
+    uniforms: { beyond: shared.beyond, ring, touched, passing, shown, ajar },
   });
   add(pane, glass, silver, false).onBeforeRender = () => {
     // In the floor's reflection alpha says how much is covered; on the screen it is the focus, and stays as it is.
@@ -155,19 +157,22 @@ export function createMirror({ materials, shared, add, proxy, onChange }) {
       const back = t >= 1 && to < 1;
       t = to;
       if (t < -1) {
-        waited = risen = 0;
+        waited = 0;
         asked = false;
       }
+      if (t < DOOR) risen = 0;
       if (t > 0.02 || back) risen = 1;
       const way = clamp((t - 0.06) / 0.66, 0, 1);
       passing.value.set(smooth(way), smooth(clamp((t - 0.74) / 0.2, 0, 1)));
       this.settle();
     },
     settle() {
-      // For somebody on the way through it is there in time. Towards the pod it fades again.
+      // For somebody on the way through it is there in time. Wherever they stop under the sky, it comes by itself;
+      // once back in the pod's door it fades again.
       const sure = free ? clamp((t + 0.6) / 0.5, 0, 1) : 0;
-      up = t < -1 ? 0 : smooth(Math.max(risen, sure) * clamp((t + 1) / 0.35, 0, 1));
+      up = smooth(Math.max(risen, sure) * clamp((t - DOOR) / (-1 - DOOR), 0, 1));
       shown.value = up;
+      ajar.value = smooth(clamp((t + 1) / 0.35, 0, 1));
     },
     isUp: () => up > 0,
     isOpen: () => up > 0 && (touched.value.z > 0 || passing.value.x > 0),
@@ -176,7 +181,7 @@ export function createMirror({ materials, shared, add, proxy, onChange }) {
       let moving = false;
       if (risen < 1) {
         waited += dt;
-        if (met || waited > WAIT) risen = Math.min(1, risen + dt / RISE);
+        if (met || risen > 0 || waited > WAIT) risen = Math.min(1, risen + dt / RISE);
         this.settle();
         moving = true;
       }
