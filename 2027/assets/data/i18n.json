@@ -1,11 +1,11 @@
 {
-  "meta_description": { "zh": "iPlayground 是由社群自辦的 Apple 開發者年會，2027 年在台北。", "en": "iPlayground is a community-run Apple developer conference in Taipei, 2027." },
+  "meta_description": { "zh": "iPlayground 是由社群自辦的 Apple 開發者年會，2027 年 10 月在台北。", "en": "iPlayground is a community-run Apple developer conference in Taipei, October 2027." },
   "skip":             { "zh": "跳到主要內容", "en": "Skip to main content" },
   "lang_label":       { "zh": "English：切換為英文", "en": "中文: switch to Chinese" },
   "lang_text":        { "zh": "English", "en": "中文" },
   "pause":            { "zh": "暫停緩慢動態", "en": "Pause slow motion" },
 
-  "hero_when":        { "zh": "2027 · 台北", "en": "2027 · Taipei" },
+  "hero_when":        { "zh": "2027 年 10 月 · 台北", "en": "October 2027 · Taipei" },
   "hero_line":        { "zh": "由社群自辦的 Apple 開發者年會", "en": "A community-run Apple developer conference in Taipei" },
   "hero_discord":     { "zh": "加入 Discord", "en": "Join our Discord" },
   "hero_sponsor":     { "zh": "洽談贊助", "en": "Sponsor us" },
@@ -32,7 +32,7 @@
   "next_intro":        { "zh": "這幾件事確定之後，會在這裡公布。", "en": "Each of these will appear here once it’s settled." },
   "soon":              { "zh": "即將公布", "en": "Coming soon" },
   "next_date":         { "zh": "日期與場地", "en": "Date and venue" },
-  "next_date_d":       { "zh": "2027 年，台北。", "en": "Taipei, 2027." },
+  "next_date_d":       { "zh": "2027 年 10 月，台北。", "en": "Taipei, October 2027." },
   "next_cfp":          { "zh": "徵稿", "en": "Call for proposals" },
   "next_cfp_d":        { "zh": "想分享的題目，可以先開始想。", "en": "A good time to start thinking about your topic." },
   "next_agenda":       { "zh": "議程", "en": "Agenda" },
