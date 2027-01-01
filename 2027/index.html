@@ -13,28 +13,28 @@
     <meta property="og:url" content="https://iplayground.io/2027/">
     <meta property="og:title" content="iPlayground 2027">
     <meta property="og:description" content="iPlayground 是由社群自辦的 Apple 開發者年會，2027 年在台北。">
-    <meta property="og:image" content="https://iplayground.io/2027/img/share.jpg">
+    <meta property="og:image" content="https://iplayground.io/2027/assets/img/share.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="iPlayground 2027">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="iPlayground 2027">
     <meta name="twitter:description" content="iPlayground 是由社群自辦的 Apple 開發者年會，2027 年在台北。">
-    <meta name="twitter:image" content="https://iplayground.io/2027/img/share.jpg">
-    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-    <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/main.css">
+    <meta name="twitter:image" content="https://iplayground.io/2027/assets/img/share.jpg">
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="assets/css/main.css">
     <script>
-      // Before the first paint: expect the 3D studio, or show the still. js/main.js takes it back if 3D cannot run.
+      // Before the first paint: expect the 3D studio, or show the still. assets/js/main.js takes it back if 3D cannot run.
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) document.documentElement.classList.add('studio');
     </script>
-    <script type="module" src="js/main.js"></script>
+    <script type="module" src="assets/js/main.js"></script>
   </head>
   <body>
     <a class="skip" href="#main" data-i18n="skip">跳到主要內容</a>
 
     <header class="bar">
-      <a class="logo" href="#top" data-i18n-label="logo_label" aria-label="iPlayground，回到頁首"><img src="img/logo.webp" alt="" width="480" height="138"></a>
+      <a class="logo" href="#top" data-i18n-label="logo_label" aria-label="iPlayground，回到頁首"><img src="assets/img/logo.webp" alt="" width="480" height="138"></a>
       <nav class="menu" data-i18n-label="nav_label" aria-label="主選單">
         <a href="#about" data-i18n="nav_about">關於</a>
         <a href="#next" data-i18n="nav_next">接下來</a>
@@ -50,8 +50,8 @@
     <main id="main" tabindex="-1">
       <div class="stage" id="stage">
         <picture class="still">
-          <source media="(max-aspect-ratio: 1/1)" srcset="img/studio-portrait.webp" type="image/webp">
-          <img src="img/studio.webp" alt="" width="2880" height="1800">
+          <source media="(max-aspect-ratio: 1/1)" srcset="assets/img/studio-portrait.webp" type="image/webp">
+          <img src="assets/img/studio.webp" alt="" width="2880" height="1800">
         </picture>
         <canvas class="space" id="space" aria-hidden="true"></canvas>
       </div>
@@ -78,9 +78,9 @@
         </div>
       </section>
 
-      <!-- Each part has its own place for the camera: see `stops` in js/world/studio.js. -->
+      <!-- Each part has its own place for the camera: see `stops` in assets/js/world/studio.js. -->
       <section class="part beside right" id="about" data-stop aria-labelledby="about-title">
-        <img class="view" src="img/view-about.webp" alt="" width="1600" height="1000" loading="lazy">
+        <img class="view" src="assets/img/view-about.webp" alt="" width="1600" height="1000" loading="lazy">
         <div class="text">
           <h2 id="about-title"><span data-i18n="about_title_1">開發者自己辦的</span> <span data-i18n="about_title_2">Apple 年會</span></h2>
           <p data-i18n="about_1">iPlayground 從 2018 年開始，由一群社群志工籌辦。</p>
@@ -89,7 +89,7 @@
       </section>
 
       <section class="part beside left" id="next" data-stop aria-labelledby="next-title">
-        <img class="view" src="img/view-next.webp" alt="" width="1600" height="1000" loading="lazy">
+        <img class="view" src="assets/img/view-next.webp" alt="" width="1600" height="1000" loading="lazy">
         <div class="text">
           <h2 id="next-title" data-i18n="next_title">接下來</h2>
           <p data-i18n="next_intro">這幾件事確定之後，會在這裡公布。</p>
@@ -127,7 +127,7 @@
       </div>
 
       <section class="part below" id="join" data-stop aria-labelledby="join-title">
-        <img class="view" src="img/view-join.webp" alt="" width="1600" height="600" loading="lazy">
+        <img class="view" src="assets/img/view-join.webp" alt="" width="1600" height="600" loading="lazy">
         <div class="text">
           <h2 id="join-title" tabindex="-1" data-i18n="join_title">一起參與</h2>
           <div class="ways">
@@ -145,12 +145,12 @@
               <h3 data-i18n="join_follow">追蹤</h3>
               <p data-i18n="join_follow_d">重要消息也會發在這些地方。</p>
               <ul class="social">
-                <li><a href="https://www.facebook.com/theiPlayground/" rel="noopener"><img src="img/icons/facebook.svg" alt="" width="20" height="20" loading="lazy">Facebook</a></li>
-                <li><a href="https://twitter.com/theiPlayground" rel="noopener"><img src="img/icons/twitter.svg" alt="" width="20" height="20" loading="lazy">X</a></li>
-                <li><a href="https://youtube.com/@iplaygroundtaiwan" rel="noopener"><img src="img/icons/youtube.svg" alt="" width="20" height="20" loading="lazy">YouTube</a></li>
-                <li><a href="https://www.threads.com/@iplayground.tw" rel="noopener"><img src="img/icons/threads.webp" alt="" width="20" height="20" loading="lazy">Threads</a></li>
-                <li><a href="https://www.instagram.com/iplayground.tw/" rel="noopener"><img src="img/icons/instagram.svg" alt="" width="20" height="20" loading="lazy">Instagram</a></li>
-                <li><a href="https://www.linkedin.com/company/iplayground/" rel="noopener"><img src="img/icons/linkedin.svg" alt="" width="20" height="20" loading="lazy">LinkedIn</a></li>
+                <li><a href="https://www.facebook.com/theiPlayground/" rel="noopener"><img src="assets/img/icons/facebook.svg" alt="" width="20" height="20" loading="lazy">Facebook</a></li>
+                <li><a href="https://twitter.com/theiPlayground" rel="noopener"><img src="assets/img/icons/twitter.svg" alt="" width="20" height="20" loading="lazy">X</a></li>
+                <li><a href="https://youtube.com/@iplaygroundtaiwan" rel="noopener"><img src="assets/img/icons/youtube.svg" alt="" width="20" height="20" loading="lazy">YouTube</a></li>
+                <li><a href="https://www.threads.com/@iplayground.tw" rel="noopener"><img src="assets/img/icons/threads.webp" alt="" width="20" height="20" loading="lazy">Threads</a></li>
+                <li><a href="https://www.instagram.com/iplayground.tw/" rel="noopener"><img src="assets/img/icons/instagram.svg" alt="" width="20" height="20" loading="lazy">Instagram</a></li>
+                <li><a href="https://www.linkedin.com/company/iplayground/" rel="noopener"><img src="assets/img/icons/linkedin.svg" alt="" width="20" height="20" loading="lazy">LinkedIn</a></li>
               </ul>
             </div>
           </div>
