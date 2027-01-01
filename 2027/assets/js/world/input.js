@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 
 const MOUSE_SLOP = 4;
 const TOUCH_SLOP = 8;
+const HOLD = 220; // ms after which a resting finger has picked something up
 
 export function createInput({ canvas, camera, objects, wake, onPlay, onHover }) {
   const caster = new THREE.Raycaster();
@@ -35,7 +36,17 @@ export function createInput({ canvas, camera, objects, wake, onPlay, onHover }) 
     onHover?.(hovered);
   }
 
+  function grab() {
+    press.dragging = true;
+    clearTimeout(press.hold);
+    canvas.style.cursor = press.hit.object.cursor(true);
+    press.hit.object.grab(press.hit);
+    onPlay?.();
+    wake();
+  }
+
   function letGo() {
+    clearTimeout(press?.hold);
     if (press?.dragging) press.hit.object.release();
     press = null;
     wake();
@@ -49,6 +60,7 @@ export function createInput({ canvas, camera, objects, wake, onPlay, onHover }) 
       press = { hit, id: event.pointerId, x: event.clientX, y: event.clientY, touch: event.pointerType === 'touch', dragging: false };
       // A mouse may leave the canvas while it drags. A finger is left alone: the page may still want to scroll.
       if (!press.touch) canvas.setPointerCapture(event.pointerId);
+      else if (hit.object.holds) press.hold = setTimeout(grab, HOLD);
     },
     pointermove(event) {
       if (!press) {
@@ -64,10 +76,7 @@ export function createInput({ canvas, camera, objects, wake, onPlay, onHover }) 
       if (!press.dragging) {
         // Only a sideways finger plays; `touch-action: pan-y` gives the vertical ones to the page.
         if (press.touch ? Math.abs(dx) < TOUCH_SLOP || Math.abs(dx) < Math.abs(dy) : Math.hypot(dx, dy) < MOUSE_SLOP) return;
-        press.dragging = true;
-        canvas.style.cursor = press.hit.object.cursor(true);
-        press.hit.object.grab(press.hit);
-        onPlay?.();
+        grab();
       }
       const ray = aim(event);
       plane.setFromNormalAndCoplanarPoint(facing, press.hit.point);
@@ -97,7 +106,14 @@ export function createInput({ canvas, camera, objects, wake, onPlay, onHover }) 
       wake();
     },
   };
-  for (const [name, listener] of Object.entries(listeners)) canvas.addEventListener(name, listener);
+  listeners.touchmove = (event) => {
+    // What a finger holds can go up and down as well, so the page has to stay.
+    if (press?.dragging && event.cancelable) event.preventDefault();
+  };
+  listeners.contextmenu = (event) => {
+    if (press?.touch) event.preventDefault(); // a long press is for picking up
+  };
+  for (const [name, listener] of Object.entries(listeners)) canvas.addEventListener(name, listener, { passive: false });
 
   return {
     // Once a frame is enough to look for what the mouse is over.
