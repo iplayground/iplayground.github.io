@@ -176,7 +176,7 @@ main {
   inset: 0 0 auto;
   height: 100vh;
   height: 100svh;
-  background: linear-gradient(var(--sky), #e0ebf2 45%, var(--floor));
+  background: linear-gradient(#6f9fd0, #cfe2f0 42%, #b4c3dd 52%, #a9bbdc);
 }
 
 .studio .stage {

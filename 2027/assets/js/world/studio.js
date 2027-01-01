@@ -11,8 +11,8 @@ const FALL = new THREE.Vector2(1.3, -0.36);
 // Where each object stands: metres on the floor, `turn` in radians, `size` as a factor.
 // `ground` is where the spheres may roll; it stops short of the pod's steps. `row` is how far in front of the last
 // but one stop they line up.
-// `arches` is where the arches stand under the sky. `arrival` is where the camera comes out there, on its way to the mirror,
-// and `landing` is where it comes out in the studio again, on its way to the stop after that.
+// `arches` is where the arches stand under the sky. `arrival` is where the camera comes out in the studio, on its way to the
+// mirror, and `landing` is where it comes out under the sky again, on its way to the stop after that.
 // `stops` are the camera's places, one for each part of the page, in order: where it stands, how far it turns to the
 // left, and the `view` that must fit in its part of the screen, as slopes from the eye (sideways, up). That part is
 // `across` (shares of the width), and `down` (shares of the height) or else everything above the text.
@@ -26,7 +26,7 @@ const LAYOUTS = {
     },
     ground: { x: 0.7, z: -15.5, across: 3.4, deep: 11.5 },
     row: 4.7,
-    arches: { x: 0, z: -24, size: 1 },
+    arches: { x: 1, z: -37, size: 1 },
     arrival: { eye: [-0.6, 1.25, 9], turn: 0.06, view: [-0.66, 0.66, 0.5, -0.34], down: [0, 1] },
     landing: { eye: [0.2, 1.9, 3.4], turn: 0, view: [-0.62, 0.62, 0.4, -0.38], down: [0, 1] },
     stops: [
@@ -63,14 +63,14 @@ const LAYOUTS = {
   },
 };
 
-// The camera goes through the pod's door after one stop, and through the mirror after the next. From GATE on the door
-// shows the sky. At SKY, and again at BACK, the picture of the other place fills the screen, so it can take over.
+// The camera goes through the pod's door after one stop, and through the mirror after the next. It is under the open sky,
+// and in the studio between the two. From GATE on the door shows the studio. At INSIDE, and again at BACK, the picture of the other place fills the screen, so it can take over.
 export const POD = 2;
 export const MIRROR = 3;
 const GATE = POD + 0.1;
-export const SKY = POD + 0.5;
+export const INSIDE = POD + 0.5;
 export const BACK = MIRROR + 0.5;
-export const underSky = (at) => at >= SKY && at < BACK;
+export const inStudio = (at) => at >= INSIDE && at < BACK;
 
 const quadVertex = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
@@ -154,6 +154,7 @@ export function createStudio({ renderer, shared, lite }) {
     twin.matrixAutoUpdate = false;
     twin.frustumCulled = false;
     twin.matrixWorld = mesh.matrixWorld;
+    twin.userData.of = mesh;
     shadowScene.add(twin);
   }
 
@@ -192,7 +193,12 @@ export function createStudio({ renderer, shared, lite }) {
     }`, { map: { value: null }, step1: { value: new THREE.Vector2() } });
 
   const SOFT = new THREE.Vector4(0.05, 0.11, 0.32, 0.13); // metres
+  // Only what can be seen at the moment casts any.
   function renderShadows() {
+    for (const twin of shadowScene.children) {
+      twin.visible = true;
+      for (let node = twin.userData.of; node; node = node.parent) if (!node.visible) twin.visible = false;
+    }
     renderer.setRenderTarget(raw);
     renderer.setClearColor(0x000000, 0);
     renderer.clear();
@@ -239,9 +245,13 @@ export function createStudio({ renderer, shared, lite }) {
           vec4 m = texture2D(reflection, at) * 0.4;
           for (int i = -1; i <= 1; i += 2) m += texture2D(reflection, at + vec2(0.0, float(i) * 1.6) * texel) * 0.3;
           vec3 d = to / dist;
+          // Right in front, where the text stands, it shows little more than the sky.
+          m *= 1.0 - 0.9 * smoothstep(0.25, 0.36, -d.y);
           vec3 up = heavenAt(vec3(d.x, -d.y, d.z), 0.0015);
           float f = 0.44 + 0.44 * pow(1.0 - clamp(-d.y, 0.0, 1.0), 5.0);
           c = mix(c, up * (1.0 - m.a) + m.rgb, f);
+          // In the sun and sky around it everything throws just a soft, pale shadow.
+          c *= mix(vec3(1.0), vec3(0.60, 0.67, 0.78), shadowAt(vWorld.xz) * 0.62);
           gl_FragColor = seen(c, vWorld, cameraPosition);
           return;
         }
@@ -415,15 +425,15 @@ export function createStudio({ renderer, shared, lite }) {
   const part = (at, from, to) => share((at - from) / (to - from));
 
   // The camera's view at a place along the stops: 1.5 is halfway between the second and the third. Around the two
-  // openings each side has a view of its own; `sky` says which is wanted.
-  function viewAt(at, sky) {
-    if (sky) return at <= MIRROR ? between(arrival, stops[MIRROR], smooth(part(at, GATE, MIRROR))) : enterMirror(part(at, MIRROR, BACK));
-    if (at > POD && at < SKY) return dive(part(at, POD, SKY));
-    if (at >= SKY && at < MIRROR + 1) return between(landing, stops[MIRROR + 1], smooth(part(at, MIRROR, MIRROR + 1)));
+  // openings each side has a view of its own; `inner` asks for the one in the studio.
+  function viewAt(at, inner) {
+    if (inner) return at <= MIRROR ? between(arrival, stops[MIRROR], smooth(part(at, GATE, MIRROR))) : enterMirror(part(at, MIRROR, BACK));
+    if (at > POD && at < INSIDE) return dive(part(at, POD, INSIDE));
+    if (at >= INSIDE && at < MIRROR + 1) return between(landing, stops[MIRROR + 1], smooth(part(at, MIRROR, MIRROR + 1)));
     const i = Math.min(stops.length - 2, Math.max(0, Math.floor(at)));
     return between(stops[i], stops[i + 1], share(at - i));
   }
-  const look = (at, sky = underSky(at)) => point(viewAt(at, sky));
+  const look = (at, inner = inStudio(at)) => point(viewAt(at, inner));
 
   // How many metres the camera has come at `at`, counted from its rest in front of the mirror, on the way from the pod's
   // door to the stop behind the mirror.
@@ -438,17 +448,17 @@ export function createStudio({ renderer, shared, lite }) {
   // The opening onto the other place: how far it is open, and the circle on the screen that it takes up. Null if there
   // is none. Expects the camera where it is at `at`.
   function gate(at) {
-    const sky = underSky(at);
-    if (sky ? !mirror.isOpen() : at <= GATE || at >= SKY) return null;
-    const middle = sky ? mirror.middle : door.middle;
-    const radius = sky ? mirror.half.y : door.radius;
-    const { x, y, focal } = viewAt(at, sky);
+    const inner = inStudio(at);
+    if (inner ? !mirror.isOpen() : at <= GATE || at >= INSIDE) return null;
+    const middle = inner ? mirror.middle : door.middle;
+    const radius = inner ? mirror.half.y : door.radius;
+    const { x, y, focal } = viewAt(at, inner);
     const p = middle.clone().applyMatrix4(camera.matrixWorldInverse);
     const away = Math.max(0.01, -p.z);
-    const open = sky ? 0 : smooth(part(at, GATE, GATE + 0.3));
+    const open = inner ? 0 : smooth(part(at, GATE, GATE + 0.3));
     // Close up, or once inside, it is everywhere.
     if (away < radius * 1.6) return { open, x: width / 2, y: height / 2, r: Math.max(width, height) };
-    return { open, x: x + (p.x / away) * focal, y: y - (p.y / away) * focal, r: ((radius * focal) / away) * (sky ? 1.08 : 1.35) + 8 };
+    return { open, x: x + (p.x / away) * focal, y: y - (p.y / away) * focal, r: ((radius * focal) / away) * (inner ? 1.08 : 1.35) + 8 };
   }
 
   // The floor that a stop shows at x css pixels across, `away` metres in front of the eye. The stop must look straight on.

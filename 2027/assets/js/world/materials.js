@@ -49,12 +49,12 @@ export const look = `
   }
 
   // The haze. It depends on direction alone, so floor and backdrop can meet without a line.
-  vec3 air(vec3 d) {
-    if (sky > 0.5) return heavenAt(d, 0.0);
+  vec3 hazeAt(vec3 d) {
     float up = d.y;
     vec3 c = mix(FAR, SKY, 1.0 - exp(-max(up, 0.0) * 5.5));
     return c * (1.0 - 0.045 * d.x);
   }
+  vec3 air(vec3 d) { return sky > 0.5 ? heavenAt(d, 0.0) : hazeAt(d); }
 
   float box(vec3 d, vec3 n, vec3 u, vec2 size, float soft) {
     float f = dot(d, n);
@@ -81,8 +81,7 @@ export const look = `
     return mix(c, vec3(0.74, 0.85, 0.93), 1.0 - exp(-dist / 60.0));
   }
 
-  vec3 floorAt(vec2 at, float dist) {
-    if (sky > 0.5) return iceAt(at, dist);
+  vec3 satinAt(vec2 at, float dist) {
     vec3 c = mix(FLOOR, FAR, 1.0 - exp(-max(dist - 4.0, 0.0) / 15.0));
     vec2 to = at - glow.xy;
     float ahead = dot(to, glowTo);
@@ -92,12 +91,15 @@ export const look = `
     c *= mix(vec3(1.0), vec3(0.42, 0.485, 0.55), s);
     return c + pool * glow.z * vec3(0.80, 0.70, 0.56);
   }
+  vec3 floorAt(vec2 at, float dist) { return sky > 0.5 ? iceAt(at, dist) : satinAt(at, dist); }
 
-  // The studio as seen from p in direction d. r blurs it, from a mirror (0) to satin (0.5).
+  // What is seen from p in direction d. r blurs it, from a mirror (0) to satin (0.5).
+  // What is made of STEEL looks as it does in the studio wherever it stands, so that it stays silver under the sky.
   vec3 around(vec3 p, vec3 d, float r) {
+    #ifndef STEEL
     if (sky > 0.5) {
       vec3 c = heavenAt(d, r);
-      c += LIGHT * 2.2 / (1.0 + r * 9.0) * box(d, normalize(vec3(0.62, 0.62, 0.48)), normalize(vec3(-0.48, 0.0, 0.62)), vec2(0.13, 0.13), 0.03 + r);
+      c += LIGHT * 2.2 / (1.0 + r * 9.0) * box(d, normalize(vec3(0.62, 0.62, 0.48)), normalize(vec3(-0.48, 0.0, 0.62)), vec2(0.10, 0.10), 0.09 + r);
       float down = smoothstep(0.004 + r * 0.5, -0.004 - r * 0.5, d.y);
       if (down > 0.0) {
         float t = max(p.y, 0.0) / max(-d.y, 0.02);
@@ -107,8 +109,9 @@ export const look = `
       }
       return c;
     }
+    #endif
     float s = 0.025 + r;
-    vec3 c = air(d);
+    vec3 c = hazeAt(d);
     // The open side of the stage, behind the camera, is dark.
     float open = smoothstep(-0.30 - s, 0.42 + s, d.z) * (1.0 - smoothstep(0.62 - s, 0.8 + s, d.y));
     vec3 depth = mix(vec3(0.20, 0.24, 0.28), vec3(0.03, 0.04, 0.05), smoothstep(0.0, 0.42, d.y));
@@ -125,10 +128,10 @@ export const look = `
     float down = smoothstep(0.02 + r * 0.5, -0.02 - r * 0.5, d.y);
     if (down > 0.0) {
       float t = max(p.y, 0.0) / max(-d.y, 0.03);
-      vec3 ground = floorAt(p.xz + d.xz * t, length(p.xz + d.xz * t));
+      vec3 ground = satinAt(p.xz + d.xz * t, length(p.xz + d.xz * t));
       // The lit floor ends a little way behind the camera.
       ground *= mix(1.0, 0.22, smoothstep(-6.0, 9.0, p.z + d.z * t));
-      c = mix(c, mix(ground, air(d), (1.0 - exp(-t / 30.0)) * (1.0 - open)), down);
+      c = mix(c, mix(ground, hazeAt(d), (1.0 - exp(-t / 30.0)) * (1.0 - open)), down);
     }
     return c;
   }
@@ -182,11 +185,11 @@ const start = `
 
 export function createMaterials(shared) {
   const made = [];
-  const make = (fragment, { uniforms = {}, declare = '', ...options } = {}) => {
+  const maker = (light) => (fragment, { uniforms = {}, declare = '', ...options } = {}) => {
     const material = new THREE.ShaderMaterial({
       uniforms: { ...shared, ...uniforms },
       vertexShader: vertex,
-      fragmentShader: `${head}\n${declare}\nvoid main() {\n${start}\n${fragment}\n}`,
+      fragmentShader: `${light}${head}\n${declare}\nvoid main() {\n${start}\n${fragment}\n}`,
       ...options,
     });
     made.push(material);
@@ -204,7 +207,7 @@ export function createMaterials(shared) {
     blendDstAlpha: THREE.OneFactor,
   };
 
-  return {
+  const kit = (make) => ({
     make,
     clear,
 
@@ -239,7 +242,11 @@ export function createMaterials(shared) {
       c = mix(c, around(vWorld, d, 0.05), 0.07 + 0.75 * rim);
       gl_FragColor = seen(c, vWorld, eye);`,
     cut ? { declare: 'uniform vec3 middle; uniform vec3 axis; uniform float opening;', uniforms: { middle: { value: cut.middle }, axis: { value: cut.axis }, opening: { value: cut.radius } } } : {}),
+  });
 
+  return {
+    ...kit(maker('')),
+    steel: kit(maker('#define STEEL\n')), // the same ones, always in the light of the studio
     dispose: () => made.forEach((material) => material.dispose()),
   };
 }

@@ -1,10 +1,11 @@
-// The 3D world behind the page: one renderer, one loop, the studio and the objects in it.
+// The 3D world behind the page: one renderer, one loop, and two places: the open sky with the objects, and the studio
+// behind the pod's door.
 import * as THREE from '../vendor/three.module.min.js';
 import { createFilm } from './film.js';
 import { createInput } from './input.js';
 import { SPHERES, createMaterials } from './materials.js';
 import { createArches, paintSky } from './sky.js';
-import { BACK, MIRROR, POD, SKY, createStudio, underSky } from './studio.js';
+import { BACK, INSIDE, MIRROR, POD, createStudio, inStudio } from './studio.js';
 import { createMirror } from './objects/mirror.js';
 import { createPanel } from './objects/panel.js';
 import { createPod } from './objects/pod.js';
@@ -14,11 +15,13 @@ import { createSpheres } from './objects/spheres.js';
 // Its key matches a button's data-object and its place in the studio's layouts.
 const OBJECTS = { panel: createPanel, pod: createPod, spheres: createSpheres, mirror: createMirror };
 
+const SILVER = ['pod', 'spheres']; // these keep the light of the studio under the sky as well
+
 const MAX_RATIO = 2;
 const SLOW_FRAME = 1000 / 50;
 
 // Places along the camera's way where something happens by itself.
-const LANDING = BACK + 0.14; // the spheres come down once the camera is back in the studio
+const LANDING = BACK + 0.14; // the spheres come down once the camera is back under the sky
 const PAST = MIRROR + 2;
 
 export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps, onMirror, onPlaces }) {
@@ -43,7 +46,7 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
     sky: { value: 0 },
     heaven: { value: null },
     beyond: { value: null },
-    opening: { value: new THREE.Vector3() }, // 1 / width, 1 / height, and how far the pod's room has opened onto the sky
+    opening: { value: new THREE.Vector3() }, // 1 / width, 1 / height, and how far the pod's room has opened onto the studio
     balls: { value: Array.from({ length: SPHERES }, () => new THREE.Vector4()) },
   };
   const studio = createStudio({ renderer, shared, lite });
@@ -61,7 +64,7 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
   for (const [name, create] of Object.entries(OBJECTS)) {
     const proxies = [];
     const object = create({
-      materials,
+      materials: SILVER.includes(name) ? materials.steel : materials,
       shared,
       lite,
       onChange: { panel: onLamps, mirror: mirrorChanged }[name],
@@ -101,7 +104,7 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
   function show(sky) {
     shared.sky.value = sky ? 1 : 0;
     arches.visible = sky;
-    for (const object of list) object.group.visible = object === objects.mirror ? sky && object.isUp() : !sky;
+    for (const object of list) object.group.visible = object === objects.mirror ? !sky && object.isUp() : sky || object === objects.panel;
   }
 
   let width = 0;
@@ -172,7 +175,7 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
     const jump = Math.abs(at - seenAt) > 0.5;
     seenAt = at;
     objects.mirror.approach((at - MIRROR) / (BACK - MIRROR));
-    show(underSky(at));
+    show(!inStudio(at));
     studio.look(at);
     // They wait above until the camera is through the mirror. Before the pod they are simply there.
     const high = at > POD + 0.12 && at < LANDING;
@@ -186,7 +189,7 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
       if (row) line();
       else objects.spheres.scatter();
     }
-    const visiting = at > POD - 0.3 && at < SKY + 0.1;
+    const visiting = at > POD - 0.3 && at < INSIDE + 0.1;
     if (visiting !== visited) {
       visited = visiting;
       if (objects.pod.isOpen() !== visiting) objects.pod.act();
@@ -249,18 +252,19 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
     input.update();
     for (const object of list) moving = object.update(dt, { calm }) || moving;
     studio.scene.updateMatrixWorld(true);
-    const sky = underSky(at);
+    const sky = !inStudio(at);
     show(sky);
     const gate = studio.gate(at);
-    if (!sky || gate) studio.renderShadows(); // only the studio has any
     shared.opening.value.set(1 / canvas.width, 1 / canvas.height, gate?.open ?? 0);
     if (gate) {
       show(!sky);
-      studio.look(at, !sky);
+      studio.look(at, sky);
+      studio.renderShadows();
       studio.renderBeyond(gate);
       show(sky);
-      studio.look(at, sky);
+      studio.look(at, !sky);
     }
+    studio.renderShadows();
     studio.renderReflection();
     renderer.setRenderTarget(film.picture);
     renderer.clear();
@@ -354,7 +358,7 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
       if (now) at = stop;
       wake();
     },
-    // The camera's way through the mirror in metres, and the stop at which the studio takes over.
+    // The camera's way through the mirror in metres, and the stop at which the open sky takes over.
     metres: studio.metres,
     back: BACK,
     // How many of the pod's steps have been reached.

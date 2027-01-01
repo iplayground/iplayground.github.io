@@ -1,5 +1,5 @@
-// The mirror under the sky: one rounded pane, flat and clear, with a broad edge that bends away. It appears in place a while after the
-// camera has come out there. The first touch sends rings over it, and behind them the pane opens onto the white studio for good.
+// The mirror in the studio: one rounded pane, flat and clear, with a broad edge that bends away. It appears in place a while after the
+// camera has come out there. The first touch sends rings over it, and behind them the pane opens onto the open sky for good.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp } from '../springs.js';
 
@@ -7,9 +7,9 @@ const HALF = { x: 1.04, y: 1.32 };
 const EGG = 0.09; // how much wider it is above the middle than below
 const LIFE = 4.5; // seconds until the rings have died away
 const OPENING = [0.8, 1.9]; // seconds after the touch
-const WAIT = 3; // seconds under the sky before it appears
+const WAIT = 3; // seconds in the studio before it appears
 const RISE = 2; // seconds
-const DOOR = -1.8; // where the pod's door begins to show the sky, counted as in `approach`
+const DOOR = -1.8; // where the pod's door begins to show the studio, counted as in `approach`
 
 const outline = (a) => {
   const y = -Math.cos(a);
@@ -30,7 +30,7 @@ export function createMirror({ materials, shared, add, proxy, onChange }) {
   const shape = new THREE.Shape(Array.from({ length: steps }, (_, i) => outline((i / steps) * Math.PI * 2)));
   const glass = new THREE.ShapeGeometry(shape);
   const shown = { value: 0 };
-  const ajar = { value: 0 }; // on the way back to the pod the studio behind it fades before the door takes over
+  const ajar = { value: 0 }; // on the way back to the pod the sky behind it fades before the door takes over
   const silver = materials.make(`
     vec2 q = vLocal.xy;
     vec2 unit = vec2(q.x / (${HALF.x.toFixed(3)} * (1.0 + ${EGG.toFixed(3)} * q.y / ${HALF.y.toFixed(3)})), q.y / ${HALF.y.toFixed(3)});
@@ -40,7 +40,7 @@ export function createMirror({ materials, shared, add, proxy, onChange }) {
     vec2 bend = ripple(q) * stir;
     float cover = shown * (1.0 - smoothstep(1.0 - max(0.006, 1.5 * fwidth(out1)), 1.0, out1));
 
-    // The pane is flat; its relief is all in the light. It is a clear mirror, a little convex so that it gathers the sky,
+    // The pane is flat; its relief is all in the light. It is a clear mirror, a little convex so that it gathers the room,
     // with a broad edge that bends away and takes the picture round with it. Rings bend it like the skin of liquid metal:
     // nothing is painted on, they only show in what they mirror.
     vec2 outward = normalize(unit / vec2(${HALF.x.toFixed(3)}, ${HALF.y.toFixed(3)}) + 1e-5);
@@ -65,6 +65,8 @@ export function createMirror({ materials, shared, add, proxy, onChange }) {
       c = around(vWorld, back, min(0.3, length(fwidth(back)) * 0.5) + soft);
     }
     c = c * vec3(0.74, 0.81, 0.89) + vec3(0.02, 0.025, 0.03);
+    // The dark end of the studio would make a hole of it, so there it is silvered more lightly.
+    if (sky < 0.5) c = c * 0.62 + vec3(0.29, 0.335, 0.38);
     // The edge is milky, as thick glass is, and ends in a fine bright line.
     c = mix(c, vec3(0.80, 0.87, 0.93), 0.30 * edge * edge);
     c *= 1.0 + 0.22 * edge * edge * dot(outward, vec2(0.6, 0.8));
@@ -83,6 +85,8 @@ export function createMirror({ materials, shared, add, proxy, onChange }) {
       vec4 far = texture2D(beyond, at + bend * vec2(0.07, 0.11) - outward * roll * 0.10);
       image = mix(image, far, through);
     }
+    // The studio's floor shows only the foot of things, as in seen().
+    if (mirror > 0.5 && sky < 0.5) cover *= exp(-vWorld.y * 1.15);
     gl_FragColor = vec4(image.rgb * cover, cover);`,
   {
     ...materials.clear,
@@ -107,7 +111,9 @@ export function createMirror({ materials, shared, add, proxy, onChange }) {
       }`,
     uniforms: { beyond: shared.beyond, ring, touched, passing, shown, ajar },
   });
-  add(pane, glass, silver, false).onBeforeRender = () => {
+  const face = add(pane, glass, silver, false);
+  face.renderOrder = 4; // over the light around the panel's lamps
+  face.onBeforeRender = () => {
     // In the floor's reflection alpha says how much is covered; on the screen it is the focus, and stays as it is.
     const reflected = shared.mirror.value > 0.5;
     silver.blendSrcAlpha = reflected ? THREE.OneFactor : THREE.ZeroFactor;
@@ -176,8 +182,8 @@ export function createMirror({ materials, shared, add, proxy, onChange }) {
     setFree(value) {
       free = value;
     },
-    // `to` is where the camera is: coming out under the sky at -1, at rest in front of the pane at 0, and right before it
-    // at 1, from where the studio takes over.
+    // `to` is where the camera is: coming out in the studio at -1, at rest in front of the pane at 0, and right before it
+    // at 1, from where the open sky takes over.
     approach(to) {
       const back = t >= 1 && to < 1;
       t = to;
@@ -192,7 +198,7 @@ export function createMirror({ materials, shared, add, proxy, onChange }) {
       this.settle();
     },
     settle() {
-      // For somebody on the way through it is there in time. Wherever they stop under the sky, it comes by itself;
+      // For somebody on the way through it is there in time. Wherever they stop in the studio, it comes by itself;
       // once back in the pod's door it fades again.
       const sure = free ? clamp((t + 0.6) / 0.5, 0, 1) : 0;
       up = smooth(Math.max(risen, sure) * clamp((t - DOOR) / (-1 - DOOR), 0, 1));

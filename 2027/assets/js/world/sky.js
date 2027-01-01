@@ -1,4 +1,4 @@
-// The place behind the pod's door: a wide blue sky with wisps of cloud and snowy mountains, painted once into a picture
+// The place where it all begins: a wide blue sky with wisps of cloud and snowy mountains, painted once into a picture
 // that the shaders look up by direction, and the silver arches that stand on its mirror floor.
 import * as THREE from '../vendor/three.module.min.js';
 import { createPass } from './studio.js';
@@ -67,7 +67,7 @@ export function paintSky({ renderer, shared, lite }) {
       vec3 curl = vec3(noise(q * 2.6 + 7.0), noise(q * 2.6 + 19.0), 0.0) - 0.5;
       float body = cloudy(q * vec3(0.95, 1.75, 1.0) + curl * 0.55);
       float where = smoothstep(0.36, 0.62, noise(vec3(flat2 * 0.55 + vec2(5.2, 1.3), 9.0)));
-      float cloud = smoothstep(0.52, 0.66, body * (0.66 + 0.46 * where)) * smoothstep(0.03, 0.16, d.y);
+      float cloud = smoothstep(0.52, 0.66, body * (0.66 + 0.46 * where)) * smoothstep(0.10, 0.27, d.y);
       float thick = smoothstep(0.55, 0.86, body);
       c = mix(c, mix(vec3(0.98, 0.99, 1.0), vec3(0.80, 0.86, 0.93), thick * 0.6), cloud * 0.93);
 
@@ -75,7 +75,7 @@ export function paintSky({ renderer, shared, lite }) {
       for (int i = 0; i < 2; i++) {
         float n = float(i);
         float rise = 0.42 + 0.58 * noise(vec3(round * 2.2, 3.0 + n * 8.0));
-        float top = (0.030 + 0.105 * crest(round, 5.0 + n * 2.0, 2.0 + n * 9.0)) * rise * (1.12 - 0.34 * n);
+        float top = (0.018 + 0.070 * crest(round, 5.0 + n * 2.0, 2.0 + n * 9.0)) * rise * (1.12 - 0.34 * n);
         float inside = smoothstep(top + 0.0012, top - 0.0012, high);
         // Spurs run down from the crest, one side of each in the light.
         float down = max(0.0, top - high);
@@ -85,7 +85,7 @@ export function paintSky({ renderer, shared, lite }) {
         float s2 = crest(round - aside * (down * 0.9 - wander), 9.0 + n * 3.0, 2.0 + n * 9.0);
         float lit = smoothstep(-0.05, 0.09, s1 - s2 + 0.02);
         vec3 rock = mix(vec3(0.42, 0.56, 0.74), vec3(0.94, 0.96, 0.99), lit);
-        float haze = mix(0.85, 0.12, smoothstep(0.0, 0.07, high)) + 0.16 * (1.0 - n);
+        float haze = mix(0.85, 0.12, smoothstep(0.0, 0.05, high)) + 0.22 * (1.0 - n);
         c = mix(c, mix(rock, vec3(0.74, 0.85, 0.93), clamp(haze, 0.0, 1.0)), inside);
       }
       gl_FragColor = vec4(c, 1.0);
@@ -130,8 +130,8 @@ function band(at, segments, sides) {
 // Metres, before the layout sizes them: the middle and turn of each arch, half its span, its height, how far the crown
 // leans away, and half its width at the feet and at the crown.
 const ARCHES = [
-  { x: -4, z: -3, turn: 0.42, span: 22, rise: 10.2, lean: -5.0, foot: 3.6, crown: 0.95 },
-  { x: -5.5, z: -7.5, turn: 0.22, span: 17.5, rise: 7.4, lean: -3.0, foot: 2.8, crown: 0.6 },
+  { x: -4, z: -3, turn: 0.42, span: 22, rise: 8.6, lean: -5.0, foot: 3.6, crown: 0.95 },
+  { x: -5.5, z: -7.5, turn: 0.22, span: 17.5, rise: 6.3, lean: -3.0, foot: 2.8, crown: 0.6 },
   { x: 5.5, z: -17, turn: 0.95, span: 13, rise: 7.4, lean: -2, foot: 1.5, crown: 0.36 },
   { x: 9.0, z: -21, turn: 0.95, span: 11.5, rise: 6.2, lean: -2, foot: 1.4, crown: 0.32 },
   { x: 12.5, z: -25, turn: 0.95, span: 10, rise: 5.0, lean: -1.6, foot: 1.2, crown: 0.28 },
@@ -146,14 +146,14 @@ export function createArches({ materials, add, lite }) {
     vec3 sunny = normalize(vec3(0.62, 0.62, 0.48));
     // Brushed silver: pale where it faces up, a dark seam where it turns under, light again from the floor.
     float turnUnder = n.y;
-    vec3 body = mix(vec3(0.20, 0.245, 0.33), vec3(0.93, 0.95, 0.98), smoothstep(-0.18, 0.55, turnUnder));
+    vec3 body = mix(vec3(0.17, 0.215, 0.31), vec3(0.90, 0.93, 0.97), smoothstep(-0.12, 0.60, turnUnder));
     body = mix(body, vec3(0.66, 0.72, 0.82), smoothstep(-0.25, -0.9, turnUnder));
     // A second, softer fold in the light, as polished metal has.
     float fold = dot(d, normalize(vec3(-0.35, 0.80, -0.48)));
-    body *= 1.0 - 0.34 * smoothstep(0.10, 0.42, fold) * (1.0 - smoothstep(0.42, 0.78, fold));
+    body *= 1.0 - 0.52 * smoothstep(0.10, 0.42, fold) * (1.0 - smoothstep(0.42, 0.78, fold));
     // The side towards the sun is warm.
     body = mix(body, vec3(1.15, 1.05, 0.94), 0.8 * smoothstep(0.30, 0.92, dot(n, sunny)));
-    vec3 c = mix(body, satin, 0.26 + 0.5 * rim);
+    vec3 c = mix(body, satin, 0.40 + 0.45 * rim);
     c += vec3(1.0, 0.95, 0.88) * pow(max(0.0, dot(d, sunny)), 30.0) * 1.1;
     gl_FragColor = seen(c, vWorld, eye);`);
   for (const { x, z, turn, span, rise, lean, foot, crown } of ARCHES) {

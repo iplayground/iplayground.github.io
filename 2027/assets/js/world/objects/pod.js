@@ -49,7 +49,7 @@ export function createPod({ materials, shared, add, proxy, lite }) {
     vec3 dim = mix(vec3(0.06, 0.075, 0.09), vec3(0.20, 0.24, 0.27), ribs * 0.6 + 0.25 * deep);
     vec3 lit = mix(vec3(0.80, 0.75, 0.67), vec3(1.95, 1.80, 1.56), deep * deep) * (0.72 + 0.28 * ribs);
     vec4 c = seen(mix(dim, lit, light), vWorld, eye);
-    // From the far end on, the room opens onto the sky.
+    // From the far end on, the room opens onto the studio.
     if (mirror < 0.5 && opening.z > 0.0) {
       float edge = 1.0 - opening.z * 1.32;
       float through = smoothstep(edge, edge + 0.30, deep);
