@@ -92,13 +92,10 @@ main:focus {
   inset: 0 0 auto;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   height: var(--bar);
   padding-inline: var(--gutter);
   pointer-events: none;
-}
-
-.bar .logo {
-  margin-right: auto;
 }
 
 .menu {
@@ -125,17 +122,6 @@ main:focus {
 
 .bar > * {
   pointer-events: auto;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-}
-
-.logo img {
-  width: 124px;
-  height: auto;
 }
 
 .lang {
@@ -261,7 +247,7 @@ main {
   position: relative;
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-areas: "title details" "title actions";
+  grid-template-areas: "mark details" "title details" "title actions";
   column-gap: 40px;
   align-items: end;
   z-index: 2;
@@ -269,6 +255,14 @@ main {
 
 .intro a {
   pointer-events: auto;
+}
+
+/* Sized like the 2026 crest: each shape is 20/24 of clamp(20px, 2.2vw, 28px). */
+.mark {
+  grid-area: mark;
+  width: calc(4.28 * clamp(20px, 2.2vw, 28px));
+  height: auto;
+  margin-bottom: clamp(20px, 2.6vw, 40px);
 }
 
 h1 {
@@ -761,10 +755,6 @@ html:not(.studio) .years {
 
   body {
     font-size: 16px;
-  }
-
-  .logo img {
-    width: 108px;
   }
 
   .button {

@@ -1,7 +1,6 @@
 {
   "meta_description": { "zh": "iPlayground 是由社群自辦的 Apple 開發者年會，2027 年在台北。", "en": "iPlayground is a community-run Apple developer conference in Taipei, 2027." },
   "skip":             { "zh": "跳到主要內容", "en": "Skip to main content" },
-  "logo_label":       { "zh": "iPlayground，回到頁首", "en": "iPlayground, back to top" },
   "lang_label":       { "zh": "English：切換為英文", "en": "中文: switch to Chinese" },
   "lang_text":        { "zh": "English", "en": "中文" },
   "pause":            { "zh": "暫停緩慢動態", "en": "Pause slow motion" },
