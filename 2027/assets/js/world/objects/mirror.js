@@ -6,7 +6,7 @@ import { clamp } from '../springs.js';
 const HALF = { x: 1.04, y: 1.32 };
 const EGG = 0.09; // how much wider it is above the middle than below
 const LIFE = 4.5; // seconds until the rings have died away
-const OPENING = [0.95, 2.6]; // seconds after the touch
+const OPENING = [0.35, 1.6]; // seconds after the touch
 const WAIT = 3; // seconds under the sky before it appears
 const RISE = 2; // seconds
 const DOOR = -1.8; // where the pod's door begins to show the sky, counted as in `approach`

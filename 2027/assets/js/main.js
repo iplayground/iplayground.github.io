@@ -100,14 +100,15 @@ const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
 const glide = (t) => t * t * (3 - 2 * t);
 const clamp = (v) => Math.min(1, Math.max(0, v));
 
-// Where the page is, counted in parts. The camera rests while a part is being read and travels in between.
-function whereabouts() {
+// Where the page is, or would be `further` down, counted in parts. The camera rests while a part is being read and
+// travels in between.
+function whereabouts(further = 0) {
   const screen = window.innerHeight;
   const slack = screen * 0.12;
   const boxes = parts.map((part) => part.getBoundingClientRect());
   for (let i = 0; i < boxes.length - 1; i++) {
-    const leaves = screen - slack - boxes[i].bottom; // positive once this part has been read
-    const arrives = boxes[i + 1].top - slack; // negative once the next one is here
+    const leaves = screen - slack - boxes[i].bottom + further; // positive once this part has been read
+    const arrives = boxes[i + 1].top - slack - further; // negative once the next one is here
     if (arrives <= 0) continue;
     // The ways through the pod and the mirror are long, and go at a steadier pace.
     const pace = ['mirror', 'join'].includes(parts[i + 1].id) ? glide : ease;
@@ -190,6 +191,38 @@ function endRide() {
   sealBehind();
 }
 
+// From wherever the camera is it gathers speed until it is through the mirror, without the rest in front of it that the
+// page has for reading, and then comes to a stop. Gives the time it takes and how far to scroll after each part of it.
+const SLOWING = 2000; // ms
+function throughMirror(way) {
+  const find = (reached) => {
+    let [low, high] = [0, way];
+    for (let i = 0; i < 20; i++) {
+      const middle = (low + high) / 2;
+      if (reached(whereabouts(middle))) high = middle;
+      else low = middle;
+    }
+    return high;
+  };
+  const back = find((stop) => stop >= world.back);
+  const speed = (2 * (way - back)) / SLOWING; // px per ms, where the two halves meet
+  const begin = world.metres(whereabouts());
+  const far = world.metres(whereabouts(back - 1)) - begin;
+  const pace = (world.metres(whereabouts(back - 1)) - world.metres(whereabouts(back - 5))) / 4; // metres per px
+  const gathering = Math.max(0, (2 * far) / (pace * speed));
+  return {
+    time: gathering + SLOWING,
+    scroll(ms) {
+      if (ms >= gathering) return way - (way - back) * (1 - clamp((ms - gathering) / SLOWING)) ** 2;
+      const wanted = begin + far * (ms / gathering) ** 2;
+      // Counted from where the page is by now.
+      const done = window.scrollY - ride.from;
+      return done + find((stop) => world.metres(stop) >= wanted);
+    },
+  };
+}
+
+// Without a `time` it is the way through the mirror, and the camera keeps exactly to it.
 function rideTo(part, { wait, time, focus }) {
   endRide();
   const stop = (event) => {
@@ -203,12 +236,15 @@ function rideTo(part, { wait, time, focus }) {
   mine.wait = setTimeout(() => {
     const from = window.scrollY;
     const way = part.getBoundingClientRect().top;
+    mine.from = from;
+    const path = time ? { time, scroll: (ms) => way * glide(clamp(ms / time)) } : throughMirror(way);
     const began = performance.now();
     const step = (now) => {
       if (ride !== mine) return;
-      const t = clamp((now - began) / time);
-      window.scrollTo({ top: from + way * glide(t), behavior: 'instant' });
-      if (t < 1) mine.frame = requestAnimationFrame(step);
+      const ms = Math.max(0, now - began);
+      window.scrollTo({ top: from + path.scroll(ms), behavior: 'instant' });
+      if (!time) follow(true);
+      if (ms < path.time) mine.frame = requestAnimationFrame(step);
       else {
         endRide();
         // What was pressed is out of sight now, so the keyboard goes on from here.
@@ -224,7 +260,7 @@ function mirrorChanged(what) {
   if (what !== 'open') return;
   touched = true;
   unseal();
-  rideTo(parts[MIRROR + 1], { wait: 1300, time: 3200, focus: keyed });
+  rideTo(parts[MIRROR + 1], { wait: 500, focus: keyed });
 }
 
 document.addEventListener('click', (event) => {

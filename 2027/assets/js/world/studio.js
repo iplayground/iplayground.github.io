@@ -425,6 +425,16 @@ export function createStudio({ renderer, shared, lite }) {
   }
   const look = (at, sky = underSky(at)) => point(viewAt(at, sky));
 
+  // How many metres the camera has come at `at`, counted from its rest in front of the mirror, on the way from the pod's
+  // door to the stop behind the mirror.
+  function metres(at) {
+    const rest = stops[MIRROR];
+    const next = stops[MIRROR + 1];
+    if (at <= MIRROR) return -arrival.eye.distanceTo(rest.eye) * (1 - smooth(part(at, GATE, MIRROR)));
+    const gone = rest.eye.distanceTo(enterMirror(part(at, MIRROR, BACK)).eye);
+    return at < BACK ? gone : gone + landing.eye.distanceTo(next.eye) * (smooth(part(at, MIRROR, MIRROR + 1)) - 0.5);
+  }
+
   // The opening onto the other place: how far it is open, and the circle on the screen that it takes up. Null if there
   // is none. Expects the camera where it is at `at`.
   function gate(at) {
@@ -454,6 +464,7 @@ export function createStudio({ renderer, shared, lite }) {
     cast,
     frame,
     look,
+    metres,
     floorUnder,
     gate,
     // The pod's opening is { middle, out, radius }; the mirror tells its middle, its half size and whether it is open.

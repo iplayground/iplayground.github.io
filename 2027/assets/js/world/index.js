@@ -354,6 +354,9 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
       if (now) at = stop;
       wake();
     },
+    // The camera's way through the mirror in metres, and the stop at which the studio takes over.
+    metres: studio.metres,
+    back: BACK,
     // How many of the pod's steps have been reached.
     climb(count) {
       objects.pod.climb(count);
