@@ -159,8 +159,8 @@ export function createPanel({ materials, add, proxy, onChange }) {
   add(group, bar(line(
     [cx, 0.74, 0], [cx + 0.01, 0.6, 0.02], [cx - 0.05, 0.3, 0.1], [cx - 0.02, 0.07, 0.18], [cx + 0.12, r, 0.3],
     [cx + 0.42, r, 0.36], [cx + 0.66, r, 0.16], [cx + 0.52, r, -0.1], [cx + 0.2, r * 1.6, -0.12], [cx - 0.02, r * 2.6, 0.12],
-    [cx - 0.2, r, 0.42], [cx - 0.62, r, 0.5], [cx - 1.2, r, 0.3], [cx - 1.7, r, 0.42], [cx - 2.5, r, 0.2], [cx - 3.6, r, 0.3], [cx - 5.2, r, -0.3],
-  ), () => r, 220, 8), dark);
+    [cx - 0.2, r, 0.42], [cx - 0.62, r, 0.5], [cx - 1.2, r, 0.3], [cx - 1.7, r, 0.42], [cx - 2.5, r, 0.2], [cx - 3.6, r, 0.3], [cx - 5.2, r, -0.3], [cx - 6.8, r, 0], [cx - 8.6, r, -0.5],
+  ), () => r, 280, 8), dark);
 
   const target = proxy(board, new THREE.BoxGeometry(WIDTH + 0.12, HEIGHT + 0.12, 0.12));
   proxy(group, new THREE.BoxGeometry(WIDTH, 0.75, 0.2)).position.set(0, 0.375, 0);

@@ -23,7 +23,7 @@ export function createInput({ canvas, camera, objects, wake, onPlay, onHover }) 
 
   function pick(event) {
     const ray = aim(event).clone();
-    const [first] = caster.intersectObjects(targets, false);
+    const [first] = caster.intersectObjects(targets.filter((target) => target.userData.owner.group.visible), false);
     return first ? { object: first.object.userData.owner, proxy: first.object, point: first.point, ray } : null;
   }
 

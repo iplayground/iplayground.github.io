@@ -38,8 +38,16 @@ body {
 }
 
 h1,
-p {
+h2,
+h3,
+p,
+ul {
   margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
 }
 
 a {
@@ -91,6 +99,28 @@ main:focus {
 
 .bar .logo {
   margin-right: auto;
+}
+
+.menu {
+  display: flex;
+  margin-right: 12px;
+}
+
+.menu a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 14px;
+  font-size: 16px;
+  font-weight: 450;
+  text-decoration: none;
+}
+
+.menu a:hover,
+.foot a:hover,
+.social a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 
 .bar > * {
@@ -149,19 +179,43 @@ main:focus {
   display: none !important;
 }
 
-/* Hero: the studio fills one screen, with the text on its near floor. */
+/* The stage lies behind the whole page. Without the studio it is only a picture behind the hero. */
+
+main {
+  position: relative;
+}
+
+.stage {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100svh;
+  background: linear-gradient(var(--sky), #e0ebf2 45%, var(--floor));
+}
+
+.studio .stage {
+  position: fixed;
+  /* Tall enough for a phone whose address bar has slid away. */
+  height: 100vh;
+  height: 100lvh;
+}
+
+/* Hero: the text stands on the studio's near floor. */
+
+.hero,
+.part {
+  /* The objects behind the text stay within reach. */
+  pointer-events: none;
+}
 
 .hero {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  overflow: hidden;
-  overflow: clip;
   min-height: 100vh;
   min-height: 100svh;
   padding: var(--bar) var(--gutter) clamp(24px, 5svh, 48px);
-  background: linear-gradient(var(--sky), #e0ebf2 45%, var(--floor));
 }
 
 .still img,
@@ -210,8 +264,7 @@ main:focus {
   grid-template-areas: "title details" "title actions";
   column-gap: 40px;
   align-items: end;
-  /* The objects behind it stay within reach. */
-  pointer-events: none;
+  z-index: 2;
 }
 
 .intro a {
@@ -282,7 +335,8 @@ h1 {
 /* Objects */
 
 .things {
-  position: absolute;
+  position: fixed;
+  z-index: 1;
   inset: 0;
   pointer-events: none;
 }
@@ -315,6 +369,28 @@ h1 {
   opacity: 1;
 }
 
+/* Comes up once the mirror is there, and goes for good when it is touched. */
+.hint {
+  position: absolute;
+  padding: 10px 20px;
+  transform: translate(-50%, 0);
+  font-size: 18px;
+  font-weight: 450;
+  line-height: 1.4;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  cursor: pointer;
+  transition: opacity 0.6s, visibility 0s 0.6s;
+}
+
+.mirror-ready .hint {
+  opacity: var(--here, 1);
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.9s 0.3s;
+}
+
 .reset {
   position: absolute;
   min-height: 44px;
@@ -329,12 +405,282 @@ h1 {
   cursor: pointer;
 }
 
-/* The floor runs out into white. */
+/* The parts after the hero. The camera brings an object to each. */
+
+.part {
+  position: relative;
+  z-index: 2;
+  padding: 72px var(--gutter);
+  background: var(--floor);
+}
+
+.part .text {
+  pointer-events: auto;
+}
+
+.part .view {
+  width: 100%;
+  height: auto;
+  margin-bottom: 32px;
+}
+
+html:not(.studio) .text {
+  align-self: center;
+}
+
+.studio .part {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin-top: 60vh;
+  margin-top: 60svh;
+  background: none;
+}
+
+/* Room for the ways through the pod and through the mirror, and for a rest in front of it. */
+.studio #mirror {
+  min-height: 130vh;
+  min-height: 130svh;
+  margin-top: 170vh;
+  margin-top: 170svh;
+}
+
+.studio #join {
+  margin-top: 150vh;
+  margin-top: 150svh;
+}
+
+html:not(.studio) #mirror {
+  display: none;
+}
+
+/* While the mirror is shut the page ends there. What follows keeps its place, so that it can be measured. */
+.sealed main {
+  overflow: clip;
+}
+
+.sealed #mirror ~ .part {
+  visibility: hidden;
+}
+
+.sealed .foot {
+  display: none;
+}
+
+h2:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.studio .intro,
+.studio .part .text {
+  opacity: var(--here, 1);
+}
+
+.studio .part .view {
+  display: none;
+}
+
+h2 {
+  font-size: clamp(34px, 4.4vw, 76px);
+  font-stretch: 118%;
+  font-weight: 300;
+  letter-spacing: -0.015em;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+
+h2:lang(zh-Hant) {
+  letter-spacing: 0;
+}
+
+h2 span {
+  display: inline-block;
+}
+
+h2 + p {
+  margin-top: 24px;
+}
+
+.text > p {
+  max-width: 34em;
+}
+
+.text > p + p {
+  margin-top: 1em;
+}
+
+h3 {
+  font-size: 19px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+
+.beside .text {
+  width: min(41%, 620px);
+}
+
+.beside.left .text {
+  margin-left: auto;
+}
+
+.studio .below {
+  justify-content: flex-end;
+  padding-bottom: clamp(32px, 6svh, 64px);
+}
+
+.plan {
+  margin-top: 32px;
+}
+
+.plan li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 24px;
+  padding: 14px 0;
+}
+
+/* The line is drawn as the pod's step rises. */
+.plan li::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--ink);
+}
+
+.plan p {
+  grid-column: 1;
+  font-size: 16px;
+}
+
+.plan .soon {
+  grid-row: 1;
+  grid-column: 2;
+  font-size: 16px;
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px clamp(24px, 4vw, 64px);
+  margin-top: 28px;
+}
+
+.ways p {
+  margin-bottom: 14px;
+}
+
+.mail {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-weight: 500;
+  text-underline-offset: 0.25em;
+}
+
+.social {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+}
+
+.social a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 16px;
+  text-decoration: none;
+}
+
+.social img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.years {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.years a {
+  display: grid;
+  place-items: center;
+  min-height: 72px;
+  font-size: clamp(18px, 3vw, 48px);
+  font-stretch: 118%;
+  font-weight: 300;
+  line-height: 1;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.years a:hover {
+  text-decoration-thickness: 3px;
+}
+
+html:not(.studio) .years {
+  margin-top: 16px;
+}
+
+/* The years stand under their spheres, above the heading. */
+.studio #past .text {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: clamp(20px, 5svh, 56px);
+}
 
 .foot {
-  padding: 34vh var(--gutter) 40px;
-  background: linear-gradient(var(--floor), var(--white) 30vh);
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 40px;
+  padding: 28px var(--gutter);
+  background: var(--white);
   font-size: 15px;
+}
+
+.foot ul {
+  display: flex;
+  gap: 28px;
+}
+
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  html:not(.studio) .beside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(24px, 5vw, 80px);
+  }
+
+  html:not(.studio) .beside .text {
+    width: auto;
+    margin: 0;
+  }
+
+  html:not(.studio) .beside .view {
+    align-self: center;
+    margin: 0;
+  }
+
+  html:not(.studio) .right .view {
+    order: 1;
+  }
 }
 
 /* Tall screens: the objects above, all the text below them. */
@@ -362,6 +708,38 @@ h1 {
 
   .details {
     margin-top: 14px;
+  }
+
+  /* The text comes up over the lower half as a sheet of floor. */
+  .part.beside .text {
+    width: auto;
+    margin: 0;
+  }
+
+  .studio .part {
+    justify-content: flex-end;
+    padding: 46svh 0 0;
+  }
+
+  .studio .part .text {
+    padding: 64px var(--gutter);
+    background: linear-gradient(transparent, rgb(204 218 227 / 0.94) 60px calc(100% - 60px), transparent);
+  }
+
+  .studio #past .text,
+  .studio #end .text {
+    padding-bottom: 40px;
+    background: none;
+  }
+
+  .ways {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .menu {
+    display: none;
   }
 }
 
@@ -407,5 +785,19 @@ h1 {
     font-stretch: 125%;
     font-weight: 200;
     transition: font-stretch 1.7s cubic-bezier(0.2, 0.7, 0.1, 1) 0.4s, font-weight 1.7s cubic-bezier(0.2, 0.7, 0.1, 1) 0.4s;
+  }
+
+  .studio {
+    scroll-behavior: smooth;
+  }
+
+  .studio .plan li::before {
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.1, 1);
+  }
+
+  .studio .plan .reached::before {
+    transform: none;
   }
 }

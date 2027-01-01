@@ -3,19 +3,25 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createFilm } from './film.js';
 import { createInput } from './input.js';
 import { SPHERES, createMaterials } from './materials.js';
-import { createStudio } from './studio.js';
+import { createArches, paintSky } from './sky.js';
+import { BACK, MIRROR, POD, SKY, createStudio, underSky } from './studio.js';
+import { createMirror } from './objects/mirror.js';
 import { createPanel } from './objects/panel.js';
 import { createPod } from './objects/pod.js';
 import { createSpheres } from './objects/spheres.js';
 
 // An object is { group, bounds, act(), hover(), grab(), drag(), release(), tap(), cursor(), update() }.
 // Its key matches a button's data-object and its place in the studio's layouts.
-const OBJECTS = { panel: createPanel, pod: createPod, spheres: createSpheres };
+const OBJECTS = { panel: createPanel, pod: createPod, spheres: createSpheres, mirror: createMirror };
 
 const MAX_RATIO = 2;
 const SLOW_FRAME = 1000 / 50;
 
-export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps, onPlaces }) {
+// Places along the camera's way where something happens by itself.
+const LANDING = BACK + 0.14; // the spheres come down once the camera is back in the studio
+const PAST = MIRROR + 2;
+
+export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps, onMirror, onPlaces }) {
   // The picture is smoothed in its own target, so the canvas does not need to be.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the film step encodes and dithers
@@ -34,11 +40,21 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
     glow: { value: new THREE.Vector4() },
     glowTo: { value: new THREE.Vector2(0, 1) },
     door: { value: new THREE.Vector3() },
+    sky: { value: 0 },
+    heaven: { value: null },
+    beyond: { value: null },
+    opening: { value: new THREE.Vector3() }, // 1 / width, 1 / height, and how far the pod's room has opened onto the sky
     balls: { value: Array.from({ length: SPHERES }, () => new THREE.Vector4()) },
   };
   const studio = createStudio({ renderer, shared, lite });
   const film = createFilm({ renderer, lite });
   const materials = createMaterials(shared);
+  const heaven = paintSky({ renderer, shared, lite });
+
+  function mirrorChanged(what) {
+    report();
+    onMirror?.(what);
+  }
 
   // Building the forms takes a moment, so the page gets a turn between them.
   const objects = {};
@@ -48,7 +64,7 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
       materials,
       shared,
       lite,
-      onChange: name === 'panel' ? onLamps : undefined,
+      onChange: { panel: onLamps, mirror: mirrorChanged }[name],
       add(parent, geometry, material, shadow = true) {
         const mesh = new THREE.Mesh(geometry, material);
         parent.add(mesh);
@@ -70,12 +86,37 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
     await new Promise((resolve) => setTimeout(resolve));
   }
   const list = Object.values(objects);
+  const arches = createArches({
+    materials,
+    lite,
+    add(parent, geometry, material) {
+      const mesh = new THREE.Mesh(geometry, material);
+      parent.add(mesh);
+      return mesh;
+    },
+  });
+  studio.root.add(arches);
+  studio.setOpenings(objects.pod.entry, objects.mirror);
+
+  function show(sky) {
+    shared.sky.value = sky ? 1 : 0;
+    arches.visible = sky;
+    for (const object of list) object.group.visible = object === objects.mirror ? sky && object.isUp() : !sky;
+  }
 
   let width = 0;
   let height = 0;
-  let floorTop = 0;
+  let lines = []; // where the text of each part of the page begins
+  let columns = []; // where the years stand, across the screen
+  let at = 0; // the camera's place along its stops
+  let heading = 0; // where the page wants it
+  let seenAt = -1;
   let ratio = 0;
   let ceiling = lite ? 1.75 : MAX_RATIO;
+  let layRow = 0;
+  let inRow = false;
+  let aloft = false;
+  let visited = false;
   let framed = null; // which layout the objects stand in
   let request = 0;
   let last = 0;
@@ -95,7 +136,8 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
     renderer.setSize(width, height, false);
     film.resize(canvas.width, canvas.height, ratio);
     studio.resizeReflection(canvas.width, canvas.height);
-    const layout = studio.frame(width, height, floorTop);
+    const layout = studio.frame(width, height, lines);
+    studio.look(at);
     if (framed !== layout.places) {
       framed = layout.places;
       for (const object of list) {
@@ -105,24 +147,78 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
         object.group.scale.setScalar(size);
       }
     }
+    arches.position.set(layout.arches.x, 0, layout.arches.z);
+    arches.scale.setScalar(layout.arches.size);
     list.forEach((object) => object.place?.(layout));
     studio.scene.updateMatrixWorld(true);
-    onPlaces?.(Object.fromEntries(list.map((object) => [object.name, screenBox(object)])));
+    layRow = layout.row;
+    if (inRow) line();
+    seenAt = -1;
     dirty = true;
   }
 
-  // The part of the screen an object takes up, for its keyboard button.
+  // The spheres line up over the years, and later roll home again.
+  function line() {
+    objects.spheres.gather(columns.map((x) => studio.floorUnder(PAST, x, layRow)));
+  }
+
+  const report = () => onPlaces?.(Object.fromEntries(list.map((object) => [object.name, screenBox(object)])));
+
+  // Follows the page, softly enough to hide the steps of a mouse wheel.
+  function travel(dt) {
+    const gap = heading - at;
+    at = Math.abs(gap) < 0.0004 ? heading : at + gap * (1 - Math.exp(-dt * 7));
+    if (at === seenAt) return false;
+    const jump = Math.abs(at - seenAt) > 0.5;
+    seenAt = at;
+    objects.mirror.approach((at - MIRROR) / (BACK - MIRROR));
+    show(underSky(at));
+    studio.look(at);
+    // They wait above until the camera is through the mirror. Before the pod they are simply there.
+    const high = at > POD + 0.12 && at < LANDING;
+    if (high !== aloft || jump) {
+      objects.spheres.hang(high, jump || at < MIRROR);
+      aloft = high;
+    }
+    const row = at > PAST - 0.45 && at < PAST + 0.4;
+    if (row !== inRow) {
+      inRow = row;
+      if (row) line();
+      else objects.spheres.scatter();
+    }
+    const visiting = at > POD - 0.3 && at < SKY + 0.1;
+    if (visiting !== visited) {
+      visited = visiting;
+      if (objects.pod.isOpen() !== visiting) objects.pod.act();
+      onPlay?.();
+    }
+    // Nobody walks into a closed door, or backs out through one.
+    if (visiting && at > POD + 0.1) {
+      const shut = !objects.pod.isOpen();
+      if (at > POD + 0.3) objects.pod.clearWay();
+      else if (shut) objects.pod.act();
+      if (shut) onPlay?.();
+    }
+    report();
+    return at !== heading;
+  }
+
+  // The part of the screen an object takes up, for its keyboard button. Null if it is out of sight.
   function screenBox({ group, bounds, anchor }) {
+    if (!group.visible) return null;
     const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
     const corner = new THREE.Vector3();
     for (let i = 0; i < 8; i++) {
       corner.set(i & 1 ? bounds.max.x : bounds.min.x, i & 2 ? bounds.max.y : bounds.min.y, i & 4 ? bounds.max.z : bounds.min.z);
-      const { x, y } = studio.toScreen(corner.applyMatrix4(group.matrixWorld));
+      const point = studio.toScreen(corner.applyMatrix4(group.matrixWorld));
+      if (!point) continue;
+      const { x, y } = point;
       box.left = Math.min(box.left, x);
       box.right = Math.max(box.right, x);
       box.top = Math.min(box.top, y);
       box.bottom = Math.max(box.bottom, y);
     }
+    if (!(Math.min(box.right, width) - Math.max(box.left, 0) > 44 && Math.min(box.bottom, height) - Math.max(box.top, 0) > 44)) return null;
     if (anchor) box.anchor = studio.toScreen(corner.copy(anchor).applyMatrix4(group.matrixWorld));
     return box;
   }
@@ -149,11 +245,22 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
   }
 
   function draw(dt) {
+    let moving = travel(dt);
     input.update();
-    let moving = false;
     for (const object of list) moving = object.update(dt, { calm }) || moving;
     studio.scene.updateMatrixWorld(true);
-    studio.renderShadows();
+    const sky = underSky(at);
+    show(sky);
+    const gate = studio.gate(at);
+    if (!sky || gate) studio.renderShadows(); // only the studio has any
+    shared.opening.value.set(1 / canvas.width, 1 / canvas.height, gate?.open ?? 0);
+    if (gate) {
+      show(!sky);
+      studio.look(at, !sky);
+      studio.renderBeyond(gate);
+      show(sky);
+      studio.look(at, sky);
+    }
     studio.renderReflection();
     renderer.setRenderTarget(film.picture);
     renderer.clear();
@@ -200,6 +307,13 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
       draw(0);
       await new Promise((resolve) => setTimeout(resolve, 30));
       draw(0);
+      // Once through the door as well, so that nothing has to be made ready on the way.
+      const [here, wanted] = [at, heading];
+      for (const stop of [POD + 0.4, MIRROR, MIRROR + 0.3, MIRROR + 1, here]) {
+        at = heading = stop;
+        draw(0);
+      }
+      heading = wanted;
       if (broken) throw new Error('A shader did not compile.');
     },
     // The lamps come on: once, or at once.
@@ -221,6 +335,11 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
       objects[name].act();
       wake();
     },
+    // Whether the way through the mirror is open to somebody who has not touched it.
+    setFree(value) {
+      objects.mirror.setFree(value);
+      wake();
+    },
     resetLamps() {
       objects.panel.reset();
       wake();
@@ -229,14 +348,33 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
       calm = value;
       wake();
     },
-    // `top` is where the text begins: everything stands above it.
-    resize(w, h, top) {
-      if (!w || !h || (w === width && h === height && top === floorTop && ratio === Math.min(window.devicePixelRatio || 1, ceiling))) return;
+    // Where the page is, counted in camera stops. `now` cuts there.
+    go(stop, now = false) {
+      heading = stop;
+      if (now) at = stop;
+      wake();
+    },
+    // How many of the pod's steps have been reached.
+    climb(count) {
+      objects.pod.climb(count);
+      wake();
+    },
+    // Raises the sphere over a year, or none.
+    raise(year) {
+      objects.spheres.raise(year);
+      wake();
+    },
+    // `tops` is where each part's text begins: things stand above it. `years` is where the years are, across the screen.
+    resize(w, h, tops, years) {
+      const same = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 0.5);
+      if (!w || !h || (w === width && h === height && same(tops, lines) && same(years, columns) && ratio === Math.min(window.devicePixelRatio || 1, ceiling))) return false;
       width = w;
       height = h;
-      floorTop = top;
+      lines = tops;
+      columns = years;
       fit();
       if (running) draw(0);
+      return true;
     },
     dispose() {
       stop();
@@ -245,6 +383,7 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
       list.forEach((object) => object.dispose?.());
       studio.scene.traverse((node) => node.geometry?.dispose());
       materials.dispose();
+      heaven.dispose();
       film.dispose();
       studio.dispose();
       if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();

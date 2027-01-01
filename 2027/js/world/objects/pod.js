@@ -48,8 +48,20 @@ export function createPod({ materials, shared, add, proxy, lite }) {
     float ribs = 0.5 + 0.5 * cos(acos(clamp(-into.z / ${room.toFixed(3)}, -1.0, 1.0)) * 24.0);
     vec3 dim = mix(vec3(0.06, 0.075, 0.09), vec3(0.20, 0.24, 0.27), ribs * 0.6 + 0.25 * deep);
     vec3 lit = mix(vec3(0.80, 0.75, 0.67), vec3(1.95, 1.80, 1.56), deep * deep) * (0.72 + 0.28 * ribs);
-    gl_FragColor = seen(mix(dim, lit, light), vWorld, eye);`,
-  { side: THREE.BackSide, declare: 'uniform float light;', uniforms: { light } }), false);
+    vec4 c = seen(mix(dim, lit, light), vWorld, eye);
+    // From the far end on, the room opens onto the sky.
+    if (mirror < 0.5 && opening.z > 0.0) {
+      float edge = 1.0 - opening.z * 1.32;
+      float through = smoothstep(edge, edge + 0.30, deep);
+      c.rgb += vec3(0.75, 0.80, 0.86) * through * (1.0 - through) * 1.6;
+      c = mix(c, texture2D(beyond, gl_FragCoord.xy * opening.xy), through);
+    }
+    gl_FragColor = c;`,
+  {
+    side: THREE.BackSide,
+    declare: 'uniform float light; uniform sampler2D beyond; uniform vec3 opening;',
+    uniforms: { light, beyond: shared.beyond, opening: shared.opening },
+  }), false);
   chamber.renderOrder = -0.5;
 
   // The door: a deep glass lens in a chrome rim, hinged at the top so that it lifts clear of the light.
@@ -98,7 +110,7 @@ export function createPod({ materials, shared, add, proxy, lite }) {
     group.add(step);
     add(step, plate, white);
     add(step, eye, smoke, false);
-    return { step, base: step.position.y, rise: new Spring(0, 1.9 - 0.1 * i, 0.4), wait: 0 };
+    return { step, base: step.position.y, rise: new Spring(0, 1.9 - 0.1 * i, 0.4), wait: 0, up: 0, reached: 0 };
   });
 
   const target = proxy(group, new THREE.SphereGeometry(1, 24, 16));
@@ -127,6 +139,8 @@ export function createPod({ materials, shared, add, proxy, lite }) {
     rock.velocity += open ? 0.05 : -0.05;
   }
 
+  // For the camera on its way in: the middle of the opening, the way it faces, and its radius.
+  const entry = { middle: new THREE.Vector3(), out: new THREE.Vector3(), radius: DOOR };
   const spill = new THREE.Vector3();
   const spillTo = new THREE.Vector3();
   return {
@@ -134,6 +148,17 @@ export function createPod({ materials, shared, add, proxy, lite }) {
     bounds: new THREE.Box3(new THREE.Vector3(-2.3, 0, -1.4), new THREE.Vector3(2.3, 3.06, 1.6)),
     cursor: () => 'pointer',
     isOpen: () => open,
+    entry,
+    // The first `count` steps, from the floor up, stand higher.
+    climb(count) {
+      steps.forEach((s, i) => { s.reached = i < count ? 0.12 : 0; });
+    },
+    // Wide open at once, for a camera that is already in the doorway.
+    clearWay() {
+      if (!open) toggle();
+      swing.value = swing.target = OPEN;
+      swing.velocity = 0;
+    },
     act: toggle,
     tap: toggle,
     hover(hit) {
@@ -158,6 +183,9 @@ export function createPod({ materials, shared, add, proxy, lite }) {
       group.updateWorldMatrix(true, true);
       middle.set(0, 0, 0);
       port.getWorldPosition(spill);
+      entry.middle.copy(spill);
+      entry.out.copy(axis).transformDirection(group.matrixWorld);
+      entry.radius = DOOR * group.scale.x;
       shared.door.value.copy(spill).addScaledVector(spillTo.copy(axis).transformDirection(group.matrixWorld), 0.25);
       shared.glow.value.set(spill.x, spill.z, 0, 0);
       spillTo.copy(out).transformDirection(group.matrixWorld);
@@ -181,8 +209,9 @@ export function createPod({ materials, shared, add, proxy, lite }) {
         if (s.wait > 0) {
           s.wait -= dt;
           moving = true;
-          if (s.wait <= 0) s.rise.target = open ? 0.10 + i * 0.05 : 0;
+          if (s.wait <= 0) s.up = open ? 0.10 + i * 0.05 : 0;
         }
+        s.rise.target = s.up + s.reached;
         moving = s.rise.step(dt) || moving;
         s.step.position.y = s.base + s.rise.value + Math.sin(clock * 1.05 - i * 0.8) * 0.032 * float;
         s.step.rotation.z = Math.sin(clock * 0.8 - i * 0.9) * 0.014 * float;

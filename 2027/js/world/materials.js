@@ -11,6 +11,7 @@ const vertex = `
   varying vec3 vLocal;
   varying vec3 vLocalNormal;
   varying vec2 vUv;
+  varying vec4 vSeen; // where the point is on the screen, also for its reflection
   void main() {
     vUv = uv;
     vLocal = position;
@@ -19,6 +20,7 @@ const vertex = `
     gl_Position = projectionMatrix * viewMatrix * world;
     // The floor reflection is drawn upside down, but it is lit the right way up.
     vWorld = world.xyz * vec3(1.0, flip, 1.0);
+    vSeen = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
     vNormal = mat3(modelMatrix) * normal * vec3(1.0, flip, 1.0);
   }`;
 
@@ -32,14 +34,23 @@ export const look = `
   uniform vec4 glow;        // light spilling from the pod: x, z, strength
   uniform vec2 glowTo;
   uniform vec3 door;        // where that light comes from
+  uniform float sky;        // 0 in the studio, 1 in the open behind the pod's door
+  uniform sampler2D heaven; // what that looks like all round, see sky.js
 
   const vec3 SKY = vec3(0.672, 0.753, 0.831);     // #D6E1EB
   const vec3 FLOOR = vec3(0.604, 0.701, 0.768);   // #CCDAE3
   const vec3 FAR = vec3(0.795, 0.862, 0.912);     // where floor and air become one
   const vec3 LIGHT = vec3(1.0, 0.995, 0.985);
 
+  // The open sky in direction d. r blurs it.
+  vec3 heavenAt(vec3 d, float r) {
+    vec2 uv = vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, sqrt(asin(min(abs(d.y), 1.0)) / 1.5707963));
+    return textureLod(heaven, uv, log2(max(1.0, r * 650.0))).rgb;
+  }
+
   // The haze. It depends on direction alone, so floor and backdrop can meet without a line.
   vec3 air(vec3 d) {
+    if (sky > 0.5) return heavenAt(d, 0.0);
     float up = d.y;
     vec3 c = mix(FAR, SKY, 1.0 - exp(-max(up, 0.0) * 5.5));
     return c * (1.0 - 0.045 * d.x);
@@ -61,7 +72,17 @@ export const look = `
     return (1.0 - (1.0 - thrown) * (1.0 - far.z * 0.85)) * edge.x * edge.y;
   }
 
+  // Under the sky the floor is a mirror; this is its own pale colour, with broad bands of sunlight across it.
+  vec3 iceAt(vec2 at, float dist) {
+    float across = dot(at, vec2(0.36, 0.93));
+    float sun = smoothstep(-13.0, -12.4, across) * (1.0 - smoothstep(-8.6, -7.8, across)) * smoothstep(-5.0, 6.0, at.x);
+    sun += 0.8 * smoothstep(-22.0, -21.0, across) * (1.0 - smoothstep(-17.0, -16.0, across)) * smoothstep(-10.0, 3.0, at.x);
+    vec3 c = mix(vec3(0.47, 0.55, 0.69), vec3(1.15, 1.08, 1.0), clamp(sun, 0.0, 1.0) * 0.8);
+    return mix(c, vec3(0.74, 0.85, 0.93), 1.0 - exp(-dist / 60.0));
+  }
+
   vec3 floorAt(vec2 at, float dist) {
+    if (sky > 0.5) return iceAt(at, dist);
     vec3 c = mix(FLOOR, FAR, 1.0 - exp(-max(dist - 4.0, 0.0) / 15.0));
     vec2 to = at - glow.xy;
     float ahead = dot(to, glowTo);
@@ -74,6 +95,18 @@ export const look = `
 
   // The studio as seen from p in direction d. r blurs it, from a mirror (0) to satin (0.5).
   vec3 around(vec3 p, vec3 d, float r) {
+    if (sky > 0.5) {
+      vec3 c = heavenAt(d, r);
+      c += LIGHT * 2.2 / (1.0 + r * 9.0) * box(d, normalize(vec3(0.62, 0.62, 0.48)), normalize(vec3(-0.48, 0.0, 0.62)), vec2(0.13, 0.13), 0.03 + r);
+      float down = smoothstep(0.004 + r * 0.5, -0.004 - r * 0.5, d.y);
+      if (down > 0.0) {
+        float t = max(p.y, 0.0) / max(-d.y, 0.02);
+        vec3 ground = iceAt(p.xz + d.xz * t, t);
+        // The mirror floor shows the sky again, a little darker.
+        c = mix(c, mix(ground, heavenAt(d, r + 0.01) * 0.92, 0.34 + 0.4 * pow(1.0 - min(1.0, -d.y), 4.0)), down);
+      }
+      return c;
+    }
     float s = 0.025 + r;
     vec3 c = air(d);
     // The open side of the stage, behind the camera, is dark.
@@ -116,6 +149,11 @@ export const look = `
     float dist = length(to);
     // Held back a little, or bright edges would come out jagged.
     c = min(c, 2.4);
+    if (sky > 0.5) {
+      c = mix(c, vec3(0.74, 0.85, 0.93), 1.0 - exp(-pow(dist / 85.0, 1.5)));
+      if (mirror > 0.5) return vec4(min(c, 1.05), 1.0);
+      return vec4(c, clamp((dist - 24.0) * 0.006, 0.0, 0.16));
+    }
     c = mix(c, air(to / dist), 1.0 - exp(-pow(dist / 38.0, 2.0)));
     if (mirror > 0.5) {
       float left = exp(-p.y * 1.15);
@@ -130,7 +168,8 @@ const head = `
   varying vec3 vNormal;
   varying vec3 vLocal;
   varying vec3 vLocalNormal;
-  varying vec2 vUv;`;
+  varying vec2 vUv;
+  varying vec4 vSeen;`;
 
 const start = `
   vec3 eye = cameraPosition * vec3(1.0, flip, 1.0);

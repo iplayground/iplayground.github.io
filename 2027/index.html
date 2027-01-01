@@ -35,6 +35,12 @@
 
     <header class="bar">
       <a class="logo" href="#top" data-i18n-label="logo_label" aria-label="iPlayground，回到頁首"><img src="img/logo.webp" alt="" width="480" height="138"></a>
+      <nav class="menu" data-i18n-label="nav_label" aria-label="主選單">
+        <a href="#about" data-i18n="nav_about">關於</a>
+        <a href="#next" data-i18n="nav_next">接下來</a>
+        <a href="#join" data-i18n="nav_join">參與</a>
+        <a href="#past" data-i18n="nav_past">歷屆</a>
+      </nav>
       <button class="pause" id="pause" type="button" data-i18n-label="pause" aria-label="暫停緩慢動態" aria-pressed="false" hidden>
         <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="bars" d="M7 4.5v11M13 4.5v11"/><path class="play" d="M6.5 4.2v11.6L15.5 10z"/></svg>
       </button>
@@ -42,13 +48,15 @@
     </header>
 
     <main id="main" tabindex="-1">
-      <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="stage" id="stage">
         <picture class="still">
           <source media="(max-aspect-ratio: 1/1)" srcset="img/studio-portrait.webp" type="image/webp">
           <img src="img/studio.webp" alt="" width="2880" height="1800">
         </picture>
         <canvas class="space" id="space" aria-hidden="true"></canvas>
+      </div>
 
+      <section class="hero" id="top" data-stop aria-labelledby="hero-title">
         <div class="intro" id="intro">
           <h1 id="hero-title"><span>iPlayground</span> <span>2027</span></h1>
           <div class="details">
@@ -69,9 +77,112 @@
           <button class="thing" type="button" data-object="pod" aria-pressed="false"><span data-i18n="thing_pod">打開珍珠艙</span></button>
         </div>
       </section>
+
+      <!-- Each part has its own place for the camera: see `stops` in js/world/studio.js. -->
+      <section class="part beside right" id="about" data-stop aria-labelledby="about-title">
+        <img class="view" src="img/view-about.webp" alt="" width="1600" height="1000" loading="lazy">
+        <div class="text">
+          <h2 id="about-title"><span data-i18n="about_title_1">開發者自己辦的</span> <span data-i18n="about_title_2">Apple 年會</span></h2>
+          <p data-i18n="about_1">iPlayground 從 2018 年開始，由一群社群志工籌辦。</p>
+          <p data-i18n="about_2">不管你做的是 iPhone、Mac、Apple Watch 還是 Vision Pro，剛寫完第一個 App，或已經維護同一份專案好幾年，都歡迎來認識同行。</p>
+        </div>
+      </section>
+
+      <section class="part beside left" id="next" data-stop aria-labelledby="next-title">
+        <img class="view" src="img/view-next.webp" alt="" width="1600" height="1000" loading="lazy">
+        <div class="text">
+          <h2 id="next-title" data-i18n="next_title">接下來</h2>
+          <p data-i18n="next_intro">這幾件事確定之後，會在這裡公布。</p>
+          <ul class="plan" id="plan">
+            <li>
+              <h3 data-i18n="next_date">日期與場地</h3>
+              <p data-i18n="next_date_d">2027 年，台北。</p>
+              <span class="soon" data-i18n="soon">即將公布</span>
+            </li>
+            <li>
+              <h3 data-i18n="next_cfp">徵稿</h3>
+              <p data-i18n="next_cfp_d">想分享的題目，可以先開始想。</p>
+              <span class="soon" data-i18n="soon">即將公布</span>
+            </li>
+            <li>
+              <h3 data-i18n="next_agenda">議程</h3>
+              <p data-i18n="next_agenda_d">講題與時間表。</p>
+              <span class="soon" data-i18n="soon">即將公布</span>
+            </li>
+            <li>
+              <h3 data-i18n="next_tickets">售票</h3>
+              <p data-i18n="next_tickets_d">票種與購票方式。</p>
+              <span class="soon" data-i18n="soon">即將公布</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Only for the studio: the mirror stands here, and leads on to the next part. -->
+      <div class="part" id="mirror" data-stop>
+        <div class="things" hidden>
+          <button class="thing" type="button" data-object="mirror"><span data-i18n="thing_mirror">點一下鏡子</span></button>
+          <p class="hint" id="hint" data-i18n="thing_mirror" aria-hidden="true">點一下鏡子</p>
+        </div>
+      </div>
+
+      <section class="part below" id="join" data-stop aria-labelledby="join-title">
+        <img class="view" src="img/view-join.webp" alt="" width="1600" height="600" loading="lazy">
+        <div class="text">
+          <h2 id="join-title" tabindex="-1" data-i18n="join_title">一起參與</h2>
+          <div class="ways">
+            <div>
+              <h3 data-i18n="join_community">社群</h3>
+              <p data-i18n="join_community_d">聊 Apple 平台開發，也追得到 2027 的籌備消息。</p>
+              <a class="button" href="https://discord.gg/xS8yMKbbjB" rel="noopener" data-i18n="hero_discord">加入 Discord</a>
+            </div>
+            <div>
+              <h3 data-i18n="join_sponsor">贊助</h3>
+              <p data-i18n="join_sponsor_d">想支持這個社群，或有合作的想法，歡迎寫信給我們。</p>
+              <a class="mail" href="mailto:support@iplayground.io">support@iplayground.io</a>
+            </div>
+            <div>
+              <h3 data-i18n="join_follow">追蹤</h3>
+              <p data-i18n="join_follow_d">重要消息也會發在這些地方。</p>
+              <ul class="social">
+                <li><a href="https://www.facebook.com/theiPlayground/" rel="noopener"><img src="img/icons/facebook.svg" alt="" width="20" height="20" loading="lazy">Facebook</a></li>
+                <li><a href="https://twitter.com/theiPlayground" rel="noopener"><img src="img/icons/twitter.svg" alt="" width="20" height="20" loading="lazy">X</a></li>
+                <li><a href="https://youtube.com/@iplaygroundtaiwan" rel="noopener"><img src="img/icons/youtube.svg" alt="" width="20" height="20" loading="lazy">YouTube</a></li>
+                <li><a href="https://www.threads.com/@iplayground.tw" rel="noopener"><img src="img/icons/threads.webp" alt="" width="20" height="20" loading="lazy">Threads</a></li>
+                <li><a href="https://www.instagram.com/iplayground.tw/" rel="noopener"><img src="img/icons/instagram.svg" alt="" width="20" height="20" loading="lazy">Instagram</a></li>
+                <li><a href="https://www.linkedin.com/company/iplayground/" rel="noopener"><img src="img/icons/linkedin.svg" alt="" width="20" height="20" loading="lazy">LinkedIn</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="part below" id="past" data-stop aria-labelledby="past-title">
+        <div class="text">
+          <h2 id="past-title" tabindex="-1" data-i18n="past_title">歷屆網站</h2>
+          <ul class="years" id="years">
+            <li><a href="https://iplayground.io/2018/" rel="noopener" data-i18n-label="past_2018" aria-label="iPlayground 2018 網站">2018</a></li>
+            <li><a href="https://iplayground.io/2019/" rel="noopener" data-i18n-label="past_2019" aria-label="iPlayground 2019 網站">2019</a></li>
+            <li><a href="https://iplayground.io/2020/" rel="noopener" data-i18n-label="past_2020" aria-label="iPlayground 2020 網站">2020</a></li>
+            <li><a href="https://iplayground.io/2024/" rel="noopener" data-i18n-label="past_2024" aria-label="iPlayground 2024 網站">2024</a></li>
+            <li><a href="https://iplayground.io/2025/" rel="noopener" data-i18n-label="past_2025" aria-label="iPlayground 2025 網站">2025</a></li>
+            <li><a href="https://iplayground.io/2026/" rel="noopener" data-i18n-label="past_2026" aria-label="iPlayground 2026 網站">2026</a></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="part below end" id="end" data-stop aria-labelledby="end-title">
+        <div class="text">
+          <h2 id="end-title" data-i18n="end_title">2027，台北見。</h2>
+        </div>
+      </section>
     </main>
 
     <footer class="foot">
+      <ul>
+        <li><a href="https://github.com/iplayground/code_of_conduct" rel="noopener" data-i18n="footer_coc">行為準則</a></li>
+        <li><a href="mailto:support@iplayground.io" data-i18n="footer_contact">聯絡我們</a></li>
+      </ul>
       <p data-i18n="footer_apple">iPlayground 為社群自辦活動，與 Apple Inc. 無隸屬關係。</p>
     </footer>
   </body>

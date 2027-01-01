@@ -15,6 +15,10 @@ const START = [
 ];
 const SLOWING = 0.42; // m/s lost per second to the floor
 const TOP_SPEED = 4.2;
+const ROLL_SPEED = 6.5;
+const ALOFT = 16; // how many metres up they wait before they come down
+
+const HOME = new THREE.Box3(new THREE.Vector3(-0.75, 0, -2.5), new THREE.Vector3(1.95, 0.9, 0.6));
 
 export function createSpheres({ materials, shared, add, proxy }) {
   const group = new THREE.Group();
@@ -53,7 +57,7 @@ export function createSpheres({ materials, shared, add, proxy }) {
     mesh.quaternion.setFromEuler(new THREE.Euler(0.5 + i * 0.7, i * 1.3, 0.35 - i * 0.5));
     const touch = proxy(group, new THREE.SphereGeometry(Math.max(r * 1.08, 0.16), 16, 12));
     touch.userData.ball = i;
-    return { mesh, touch, r, x, z, vx: 0, vz: 0, lift: new Spring(0, 0.9, 0.4) };
+    return { mesh, touch, r, x, z, vx: 0, vz: 0, lift: new Spring(0, 0.9, 0.4), fall: new Spring(0, 1.9 + i * 0.24, 0.66) };
   });
 
   /* ---------- behaviour ---------- */
@@ -61,7 +65,11 @@ export function createSpheres({ materials, shared, add, proxy }) {
   // Positions are metres on the group's own floor, which may be scaled and turned.
   let area = { x: 0, z: 0, across: 2, deep: 1 };
   let nearest = 100;
+  let played = null; // the floor they were last set out on
   let held = null;
+  let goals = null; // where each sphere is rolling to by itself
+  let row = null; // the spheres from left to right while they stand in line
+  let patience = 0;
   const want = new THREE.Vector2();
   const local = new THREE.Vector3();
   const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -114,6 +122,14 @@ export function createSpheres({ materials, shared, add, proxy }) {
         if (fast > TOP_SPEED) { x *= TOP_SPEED / fast; z *= TOP_SPEED / fast; }
         const ease = 1 - Math.exp(-dt * 16);
         kick(ball, (x - ball.vx) * ease, (z - ball.vz) * ease);
+      } else if (goals) {
+        const goal = goals.get(ball);
+        let x = (goal.x - ball.x) * 2.6;
+        let z = (goal.z - ball.z) * 2.6;
+        const fast = Math.hypot(x, z);
+        if (fast > ROLL_SPEED) { x *= ROLL_SPEED / fast; z *= ROLL_SPEED / fast; }
+        const ease = 1 - Math.exp(-dt * 5);
+        kick(ball, (x - ball.vx) * ease, (z - ball.vz) * ease);
       } else {
         const now = speed(ball);
         if (now > 0) {
@@ -126,6 +142,8 @@ export function createSpheres({ materials, shared, add, proxy }) {
       ball.z += ball.vz * dt;
     }
     for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) collide(balls[i], balls[j]);
+    // On their own way they may leave the floor they play on.
+    if (goals) return;
     for (const ball of balls) {
       // The edge of their floor is an ellipse.
       const ex = (ball.x - area.x) / (area.across - ball.r);
@@ -146,7 +164,38 @@ export function createSpheres({ materials, shared, add, proxy }) {
 
   return {
     group,
-    bounds: new THREE.Box3(new THREE.Vector3(-0.75, 0, -2.5), new THREE.Vector3(1.95, 0.9, 0.6)),
+    bounds: HOME.clone(),
+    // Rolls them into line at the given places, each to the nearest one from the left. They stay until `scatter`.
+    gather(places) {
+      const spots = places.map((point) => toLocal(point).clone());
+      row ??= [...balls].sort((a, b) => a.x - b.x);
+      goals = new Map(row.map((ball, i) => [ball, spots[i]]));
+      patience = Infinity;
+      this.bounds.makeEmpty();
+      row.forEach(({ r }, i) => {
+        this.bounds.expandByPoint(local.set(spots[i].x - r, 0, spots[i].z - r));
+        this.bounds.expandByPoint(local.set(spots[i].x + r, r * 2, spots[i].z + r));
+      });
+    },
+    scatter() {
+      balls.forEach((ball) => { ball.lift.target = 0; });
+      goals = new Map(balls.map((ball) => [ball, ball.home]));
+      row = null;
+      patience = 7;
+      this.bounds.copy(HOME);
+    },
+    // Out of sight above, or down on the floor, where they land with a small bounce. `now` puts them there.
+    hang(high, now) {
+      balls.forEach(({ fall }) => {
+        fall.target = high ? ALOFT / group.scale.x : 0;
+        if (!now) return;
+        fall.value = fall.target;
+        fall.velocity = 0;
+      });
+    },
+    raise(i) {
+      balls.forEach((ball) => { ball.lift.target = row && ball === row[i] ? 0.3 : 0; });
+    },
     cursor: (grabbing) => (grabbing ? 'grabbing' : 'grab'),
     // The biggest one rolls into the others.
     act() {
@@ -196,13 +245,30 @@ export function createSpheres({ materials, shared, add, proxy }) {
       const scale = group.scale.x;
       area = { x: centre.x, z: centre.z, across: ground.across / scale, deep: ground.deep / scale };
       nearest = centre.z + (front - 0.25 - ground.z) / scale;
-      for (let i = 0; i < 40; i++) step(0);
+      if (played !== ground) {
+        // Another layout: set them out afresh. What does not fit on this floor is moved onto it.
+        played = ground;
+        goals = null;
+        balls.forEach((ball, i) => {
+          [ball.x, ball.z] = START[i];
+          ball.vx = ball.vz = 0;
+        });
+        for (let i = 0; i < 40; i++) step(0);
+        balls.forEach((ball) => { ball.home = { x: ball.x, z: ball.z }; });
+      } else if (!goals) for (let i = 0; i < 40; i++) step(0);
     },
     update(dt) {
       let moving = Boolean(held);
+      if (goals) {
+        patience -= dt;
+        const there = balls.every((ball) => Math.hypot(goals.get(ball).x - ball.x, goals.get(ball).z - ball.z) < 0.02);
+        // At home they are free again.
+        if (!row && (there || patience < 0)) goals = null;
+        else if (!there) moving = true;
+      }
       const before = balls.map((ball) => [ball.x, ball.z]);
       const steps = Math.max(1, Math.ceil(dt * 240));
-      if (held || balls.some((ball) => speed(ball) > 0)) for (let i = 0; i < steps; i++) step(dt / steps);
+      if (held || moving || balls.some((ball) => speed(ball) > 0)) for (let i = 0; i < steps; i++) step(dt / steps);
       balls.forEach((ball, i) => {
         const dx = ball.x - before[i][0];
         const dz = ball.z - before[i][1];
@@ -210,7 +276,12 @@ export function createSpheres({ materials, shared, add, proxy }) {
         if (far > 1e-7) ball.mesh.quaternion.premultiply(spin.setFromAxisAngle(roll.set(dz / far, 0, -dx / far), far / ball.r));
         if (speed(ball) < 0.004 && ball !== held) ball.vx = ball.vz = 0;
         moving = ball.lift.step(dt) || speed(ball) > 0 || moving;
-        ball.mesh.position.set(ball.x, ball.r + Math.max(0, ball.lift.value), ball.z);
+        moving = ball.fall.step(dt) || moving;
+        if (ball.fall.value < 0) {
+          ball.fall.value = 0;
+          ball.fall.velocity *= -0.3;
+        }
+        ball.mesh.position.set(ball.x, ball.r + Math.max(0, ball.lift.value) + ball.fall.value, ball.z);
         ball.touch.position.copy(ball.mesh.position);
         ball.mesh.updateWorldMatrix(true, false);
         place.setFromMatrixPosition(ball.mesh.matrixWorld);
