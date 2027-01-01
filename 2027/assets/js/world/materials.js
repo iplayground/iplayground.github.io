@@ -1,6 +1,7 @@
 // How everything in the studio takes light. There are no lamps in the scene: the shaders below know
 // where the softboxes, the dark flags and the floor are, so metal and glass have something to show.
 import * as THREE from '../vendor/three.module.min.js';
+import { glsl as vault } from './vault.js';
 
 export const SPHERES = 6;
 
@@ -41,6 +42,8 @@ export const look = `
   const vec3 FLOOR = vec3(0.604, 0.701, 0.768);   // #CCDAE3
   const vec3 FAR = vec3(0.795, 0.862, 0.912);     // where floor and air become one
   const vec3 LIGHT = vec3(1.0, 0.995, 0.985);
+
+  ${vault}
 
   // The open sky in direction d. r blurs it.
   vec3 heavenAt(vec3 d, float r) {

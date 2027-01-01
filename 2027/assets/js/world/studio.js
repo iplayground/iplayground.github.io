@@ -11,7 +11,7 @@ const FALL = new THREE.Vector2(1.3, -0.36);
 // Where each object stands: metres on the floor, `turn` in radians, `size` as a factor.
 // `ground` is where the spheres may roll; it stops short of the pod's steps. `row` is how far in front of the last
 // but one stop they line up.
-// `arches` is where the arches stand under the sky. `arrival` is where the camera comes out in the studio, on its way to the
+// `vault` is the size of the building around the objects. `arrival` is where the camera comes out in the studio, on its way to the
 // mirror, and `landing` is where it comes out under the sky again, on its way to the stop after that.
 // `stops` are the camera's places, one for each part of the page, in order: where it stands, how far it turns to the
 // left, and the `view` that must fit in its part of the screen, as slopes from the eye (sideways, up). That part is
@@ -26,7 +26,7 @@ const LAYOUTS = {
     },
     ground: { x: 0.7, z: -15.5, across: 3.4, deep: 11.5 },
     row: 4.7,
-    arches: { x: 1, z: -37, size: 1 },
+    vault: 1,
     arrival: { eye: [-0.6, 1.25, 9], turn: 0.06, view: [-0.66, 0.66, 0.5, -0.34], down: [0, 1] },
     landing: { eye: [0.2, 1.9, 3.4], turn: 0, view: [-0.62, 0.62, 0.4, -0.38], down: [0, 1] },
     stops: [
@@ -48,7 +48,7 @@ const LAYOUTS = {
     },
     ground: { x: 1.05, z: -8.8, across: 1.35, deep: 3.3 },
     row: 5,
-    arches: { x: 0.2, z: -20, size: 0.55 },
+    vault: 0.66,
     arrival: { eye: [0.1, 1.25, 7], turn: 0, view: [-0.27, 0.27, 0.52, -0.5], down: [0, 1] },
     landing: { eye: [0.3, 1.8, 2.2], turn: 0, view: [-0.27, 0.27, 0.5, -0.5], down: [0, 1] },
     stops: [
@@ -240,18 +240,20 @@ export function createStudio({ renderer, shared, lite }) {
         float dist = length(to);
         vec3 c = floorAt(vWorld.xz, dist);
         if (sky > 0.5) {
-          // Under the sky it is a mirror, faintly rippled so that it does not look like glass.
+          // Under the sky it is a calm, polished floor: it takes the light of the sky, and shows what stands on it faintly.
           vec2 at = gl_FragCoord.xy * texel;
-          vec4 m = texture2D(reflection, at) * 0.4;
-          for (int i = -1; i <= 1; i += 2) m += texture2D(reflection, at + vec2(0.0, float(i) * 1.6) * texel) * 0.3;
+          vec4 m = texture2D(reflection, at) * 0.16;
+          for (int i = -1; i <= 1; i += 2) m += texture2D(reflection, at + vec2(0.0, float(i) * 3.0) * texel) * 0.12;
           vec3 d = to / dist;
           // Right in front, where the text stands, it shows little more than the sky.
-          m *= 1.0 - 0.9 * smoothstep(0.25, 0.36, -d.y);
-          vec3 up = heavenAt(vec3(d.x, -d.y, d.z), 0.0015);
-          float f = 0.44 + 0.44 * pow(1.0 - clamp(-d.y, 0.0, 1.0), 5.0);
+          m *= 1.0 - 0.9 * smoothstep(0.20, 0.33, -d.y);
+          vec3 up = mix(vec3(0.80, 0.885, 0.955), vec3(0.64, 0.755, 0.885), smoothstep(0.0, 0.42, -d.y));
+          up = mix(up, heavenAt(vec3(d.x, -d.y, d.z), 0.12), 0.22);
+          float f = 0.62 + 0.26 * pow(1.0 - clamp(-d.y, 0.0, 1.0), 5.0);
           c = mix(c, up * (1.0 - m.a) + m.rgb, f);
           // In the sun and sky around it everything throws just a soft, pale shadow.
           c *= mix(vec3(1.0), vec3(0.60, 0.67, 0.78), shadowAt(vWorld.xz) * 0.62);
+          c = linesAt(vWorld.xz, c);
           gl_FragColor = seen(c, vWorld, cameraPosition);
           return;
         }

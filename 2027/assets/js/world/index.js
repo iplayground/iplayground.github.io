@@ -4,8 +4,9 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createFilm } from './film.js';
 import { createInput } from './input.js';
 import { SPHERES, createMaterials } from './materials.js';
-import { createArches, paintSky } from './sky.js';
+import { paintSky } from './sky.js';
 import { BACK, INSIDE, MIRROR, POD, createStudio, inStudio } from './studio.js';
+import { createVault } from './vault.js';
 import { createMirror } from './objects/mirror.js';
 import { createPanel } from './objects/panel.js';
 import { createPod } from './objects/pod.js';
@@ -44,6 +45,7 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
     glowTo: { value: new THREE.Vector2(0, 1) },
     door: { value: new THREE.Vector3() },
     sky: { value: 0 },
+    vault: { value: 1 },
     heaven: { value: null },
     beyond: { value: null },
     opening: { value: new THREE.Vector3() }, // 1 / width, 1 / height, and how far the pod's room has opened onto the studio
@@ -89,21 +91,13 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
     await new Promise((resolve) => setTimeout(resolve));
   }
   const list = Object.values(objects);
-  const arches = createArches({
-    materials,
-    lite,
-    add(parent, geometry, material) {
-      const mesh = new THREE.Mesh(geometry, material);
-      parent.add(mesh);
-      return mesh;
-    },
-  });
-  studio.root.add(arches);
+  const vault = createVault({ materials, lite });
+  studio.root.add(vault);
   studio.setOpenings(objects.pod.entry, objects.mirror);
 
   function show(sky) {
     shared.sky.value = sky ? 1 : 0;
-    arches.visible = sky;
+    vault.visible = sky;
     for (const object of list) object.group.visible = object === objects.mirror ? !sky && object.isUp() : sky || object === objects.panel;
   }
 
@@ -150,8 +144,8 @@ export async function createWorld(canvas, { lite, calm, onLost, onPlay, onLamps,
         object.group.scale.setScalar(size);
       }
     }
-    arches.position.set(layout.arches.x, 0, layout.arches.z);
-    arches.scale.setScalar(layout.arches.size);
+    vault.scale.setScalar(layout.vault);
+    shared.vault.value = layout.vault;
     list.forEach((object) => object.place?.(layout));
     studio.scene.updateMatrixWorld(true);
     layRow = layout.row;
