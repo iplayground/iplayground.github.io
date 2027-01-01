@@ -1,4 +1,4 @@
-// The mirror under the sky: one rounded pane that melts into the air at its edge. It appears in place a while after the
+// The mirror under the sky: one rounded pane, flat and clear, with a broad edge that bends away. It appears in place a while after the
 // camera has come out there. The first touch sends rings over it, and behind them the pane opens onto the white studio for good.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp } from '../springs.js';
@@ -6,7 +6,7 @@ import { clamp } from '../springs.js';
 const HALF = { x: 1.04, y: 1.32 };
 const EGG = 0.09; // how much wider it is above the middle than below
 const LIFE = 4.5; // seconds until the rings have died away
-const OPENING = [0.35, 1.6]; // seconds after the touch
+const OPENING = [0.8, 1.9]; // seconds after the touch
 const WAIT = 3; // seconds under the sky before it appears
 const RISE = 2; // seconds
 const DOOR = -1.8; // where the pod's door begins to show the sky, counted as in `approach`
@@ -36,50 +36,75 @@ export function createMirror({ materials, shared, add, proxy, onChange }) {
     vec2 unit = vec2(q.x / (${HALF.x.toFixed(3)} * (1.0 + ${EGG.toFixed(3)} * q.y / ${HALF.y.toFixed(3)})), q.y / ${HALF.y.toFixed(3)});
     float out1 = length(unit);
     float still = passing.y;
-    // Sharp rings, six of them, each bending what it shows one way and then the other.
-    vec2 bend = vec2(0.0);
-    float crest = 0.0;
-    float trough = 0.0;
-    if (ring.w > 0.0) {
-      vec2 o = q - ring.xy;
-      float r = length(o);
-      float behind = ring.z * 1.2 - r;
-      float body = smoothstep(0.0, 0.06, behind) * (1.0 - smoothstep(0.75, 1.12, behind)) * ring.w * exp(-ring.z * 0.42);
-      float phase = behind * 6.2832 / 0.185;
-      float s = sin(phase);
-      bend += o / max(r, 0.02) * sign(s) * pow(abs(s), 0.7) * body;
-      crest += pow(max(0.0, cos(phase)), 22.0) * body;
-      trough += pow(max(0.0, -cos(phase)), 14.0) * body;
-    }
-    bend *= 1.0 - still;
-    crest *= 1.0 - still;
-    trough *= 1.0 - still;
-    // No edge: towards the outside it blurs and lets the air through.
-    float cover = shown * (1.0 - smoothstep(0.94, 1.0, out1));
-    float haze = 0.025 * smoothstep(0.85, 1.0, out1) + 0.10 * (1.0 - shown);
+    float stir = ring.w * (1.0 - still);
+    vec2 bend = ripple(q) * stir;
+    float cover = shown * (1.0 - smoothstep(1.0 - max(0.006, 1.5 * fwidth(out1)), 1.0, out1));
 
-    // The mirror itself, a little convex, so that it gathers the sky.
-    vec2 lean = q * 0.11 + bend * 0.8;
-    vec3 c = around(vWorld, reflect(v, normalize(n + vec3(lean, 0.0))), haze);
+    // The pane is flat; its relief is all in the light. It is a clear mirror, a little convex so that it gathers the sky,
+    // with a broad edge that bends away and takes the picture round with it. Rings bend it like the skin of liquid metal:
+    // nothing is painted on, they only show in what they mirror.
+    vec2 outward = normalize(unit / vec2(${HALF.x.toFixed(3)}, ${HALF.y.toFixed(3)}) + 1e-5);
+    float edge = clamp((out1 - 0.70) / 0.30, 0.0, 1.0);
+    float roll = 0.48 * edge * edge * edge;
+    vec2 lean = q * 0.11 + outward * roll;
+    // Only as much blur as the bend needs to stay calm, and a breath more at the edge.
+    float soft = 0.02 * edge * edge + 0.10 * (1.0 - shown);
+    vec3 c = vec3(0.0);
+    if (stir > 0.0) {
+      // Thin lines of light run along the rings, so each pixel looks in several places.
+      vec2 dx = dFdx(q);
+      vec2 dy = dFdy(q);
+      for (int i = 0; i < 4; i++) {
+        vec2 o = vec2(i < 2 ? -0.25 : 0.25, i == 0 || i == 3 ? -0.25 : 0.25);
+        vec2 at = o.x * dx + o.y * dy;
+        vec3 back = reflect(v, normalize(n + vec3(lean + ripple(q + at) * stir, 0.0)));
+        c += around(vWorld, back, soft + 0.004) * 0.25;
+      }
+    } else {
+      vec3 back = reflect(v, normalize(n + vec3(lean, 0.0)));
+      c = around(vWorld, back, min(0.3, length(fwidth(back)) * 0.5) + soft);
+    }
     c = c * vec3(0.74, 0.81, 0.89) + vec3(0.02, 0.025, 0.03);
+    // The edge is milky, as thick glass is, and ends in a fine bright line.
+    c = mix(c, vec3(0.80, 0.87, 0.93), 0.30 * edge * edge);
+    c *= 1.0 + 0.22 * edge * edge * dot(outward, vec2(0.6, 0.8));
+    c += 0.16 * smoothstep(0.975, 0.992, out1);
 
     // Behind the rings it opens.
     float front = 0.16;
     float a = touched.z * 3.1 - length(q - touched.xy);
     float b = passing.x * 1.95 - length(q);
     float through = max(smoothstep(0.0, front, a) * step(0.001, touched.z), smoothstep(0.0, front, b) * step(0.001, passing.x)) * ajar;
+    through *= 1.0 - 0.75 * smoothstep(0.84, 0.99, out1); // the edge can still be seen
+    through *= 1.0 - 0.92 * smoothstep(0.03, 0.20, length(bend)); // and so can the flanks of the rings
     vec4 image = seen(c, vWorld, eye);
     if (through > 0.0) {
       vec2 at = vSeen.xy / vSeen.w * 0.5 + 0.5;
-      vec4 far = texture2D(beyond, at + bend * vec2(0.022, 0.034));
+      vec4 far = texture2D(beyond, at + bend * vec2(0.07, 0.11) - outward * roll * 0.10);
       image = mix(image, far, through);
     }
-    image.rgb *= 1.0 - 0.6 * min(1.0, trough);
-    image.rgb += vec3(0.62, 0.66, 0.70) * min(1.2, crest);
     gl_FragColor = vec4(image.rgb * cover, cover);`,
   {
     ...materials.clear,
-    declare: 'uniform sampler2D beyond; uniform vec4 ring; uniform vec3 touched; uniform vec2 passing; uniform float shown; uniform float ajar;',
+    declare: `
+      uniform sampler2D beyond;
+      uniform vec4 ring;
+      uniform vec3 touched;
+      uniform vec2 passing;
+      uniform float shown;
+      uniform float ajar;
+      // How steep the surface is around the touch. The waves run outwards behind a soft front, the short ones first, and
+      // die down with distance and time. Their crests are narrower than their troughs, as on any liquid.
+      vec2 ripple(vec2 q) {
+        vec2 o = q - ring.xy;
+        float r = length(o);
+        float wobble = 0.010 * sin(o.x * 5.0 + 1.3) * sin(o.y * 4.0 + ring.z * 1.5);
+        float behind = ring.z * 1.5 - r + wobble * smoothstep(0.1, 0.6, r);
+        if (behind <= 0.0) return vec2(0.0);
+        float phase = (behind + 0.10 * (1.0 - exp(-behind * 2.5))) * 6.2832 / 0.30;
+        float high = smoothstep(0.0, 0.34, behind) * smoothstep(0.0, 0.11, r) * exp(-ring.z * 0.7 - behind * 0.35) / sqrt(1.0 + r * 1.4);
+        return o / max(r, 0.001) * high * 0.75 * sin(phase + 0.5 * sin(phase));
+      }`,
     uniforms: { beyond: shared.beyond, ring, touched, passing, shown, ajar },
   });
   add(pane, glass, silver, false).onBeforeRender = () => {
@@ -198,6 +223,7 @@ export function createMirror({ materials, shared, add, proxy, onChange }) {
       }
       if (ring.value.w > 0) {
         ring.value.z += dt;
+        ring.value.w = 1 - smooth(clamp(ring.value.z / LIFE, 0, 1));
         if (ring.value.z > LIFE) ring.value.w = 0;
         moving = true;
       }
