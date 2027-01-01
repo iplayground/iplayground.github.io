@@ -2,8 +2,8 @@
 // them there is open sky. It bends slowly to the right, so there is always more of it than can be seen.
 import * as THREE from '../vendor/three.module.min.js';
 
-const RIBS = 17;
-const APART = 14; // metres from one rib to the next
+const RIBS = 10;
+const APART = 24; // metres from one rib to the next
 const FIRST = 12; // the first stands behind the camera
 const SPAN = 20; // half of it
 const RISE = 12.5;
